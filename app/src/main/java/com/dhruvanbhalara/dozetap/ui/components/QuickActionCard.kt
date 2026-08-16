@@ -27,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.dhruvanbhalara.dozetap.R
 
 /**
  * Card grid of quick actions (Keep Screen On, Restore Previous, Add Tile, Add Widget).
@@ -61,7 +63,7 @@ fun QuickActionsCard(
             modifier = Modifier.padding(20.dp)
         ) {
             Text(
-                text = "Quick Actions",
+                text = stringResource(R.string.quick_actions_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -75,7 +77,7 @@ fun QuickActionsCard(
             ) {
                 QuickActionItem(
                     icon = Icons.Rounded.LockClock,
-                    label = "Keep Screen On",
+                    label = stringResource(R.string.quick_action_keep_screen_on),
                     isActive = isKeepScreenOnActive,
                     onClick = onKeepScreenOn,
                     modifier = Modifier.weight(1f)
@@ -83,7 +85,7 @@ fun QuickActionsCard(
 
                 QuickActionItem(
                     icon = Icons.Rounded.Restore,
-                    label = "Restore Previous",
+                    label = stringResource(R.string.quick_action_restore_previous),
                     onClick = onRestorePrevious,
                     modifier = Modifier.weight(1f)
                 )
@@ -97,14 +99,14 @@ fun QuickActionsCard(
             ) {
                 QuickActionItem(
                     icon = Icons.Rounded.AddCircleOutline,
-                    label = "Add Tile",
+                    label = stringResource(R.string.quick_action_add_tile),
                     onClick = onAddTile,
                     modifier = Modifier.weight(1f)
                 )
 
                 QuickActionItem(
                     icon = Icons.Rounded.Widgets,
-                    label = "Add Widget",
+                    label = stringResource(R.string.quick_action_add_widget),
                     onClick = onAddWidget,
                     modifier = Modifier.weight(1f)
                 )

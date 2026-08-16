@@ -119,6 +119,13 @@
     <string name="permission_btn_shizuku">Shizuku से अनुमति दें (एक टैप)</string>
     <string name="permission_btn_system_settings">सिस्टम सेटिंग खोलें</string>
 
+    <!-- QuickActionsCard -->
+    <string name="quick_actions_title">त्वरित कार्य</string>
+    <string name="quick_action_keep_screen_on">स्क्रीन जगाए रखें</string>
+    <string name="quick_action_restore_previous">पिछला टाइमआउट पुनर्स्थापित करें</string>
+    <string name="quick_action_add_tile">टाइल जोड़ें</string>
+    <string name="quick_action_add_widget">विजेट जोड़ें</string>
+
     <!-- RecentTimeoutsSection -->
     <string name="recent_timeouts_title">हालिया टाइमआउट</string>
 

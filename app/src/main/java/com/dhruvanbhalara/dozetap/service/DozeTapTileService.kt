@@ -13,8 +13,6 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.collection.LruCache
-import com.dhruvanbhalara.dozetap.domain.repository.IPreferencesRepository
-import com.dhruvanbhalara.dozetap.domain.repository.ITimeoutRepository
 import com.dhruvanbhalara.dozetap.domain.usecase.CycleTimeoutUseCase
 import com.dhruvanbhalara.dozetap.domain.usecase.GetScreenTimeoutUseCase
 import com.dhruvanbhalara.dozetap.widget.refreshDozeTapWidgets
@@ -34,18 +32,17 @@ import javax.inject.Inject
 class DozeTapTileService : TileService() {
 
     @Inject
-    lateinit var timeoutRepository: ITimeoutRepository
-
-    @Inject
-    lateinit var preferencesRepository: IPreferencesRepository
-
-    @Inject
     lateinit var cycleTimeoutUseCase: CycleTimeoutUseCase
 
     @Inject
     lateinit var getScreenTimeoutUseCase: GetScreenTimeoutUseCase
 
-    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var serviceScope: CoroutineScope? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    }
 
     override fun onStartListening() {
         super.onStartListening()
@@ -54,7 +51,7 @@ class DozeTapTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        serviceScope.launch {
+        serviceScope?.launch {
             cycleTimeoutUseCase.cycleToNext()
             updateTileState()
             refreshDozeTapWidgets(applicationContext)
@@ -62,8 +59,9 @@ class DozeTapTileService : TileService() {
     }
 
     override fun onDestroy() {
+        serviceScope?.cancel()
+        serviceScope = null
         super.onDestroy()
-        serviceScope.cancel()
     }
 
     private fun updateTileState() {
@@ -83,7 +81,9 @@ class DozeTapTileService : TileService() {
 }
 
 /** LRU Cache for rendered Quick Settings tile bitmap icons to avoid garbage allocation on cycle. */
-private val iconCache = LruCache<String, Icon>(16)
+private object TileIconCache {
+    val cache = LruCache<String, Icon>(16)
+}
 
 /**
  * Renders or retrieves cached text badge [Icon] for Quick Settings tile canvas.
@@ -99,7 +99,7 @@ fun createTileTextIcon(context: Context, labelText: String): Icon {
         labelText
     }
 
-    iconCache.get(displayLabel)?.let { cachedIcon ->
+    TileIconCache.cache.get(displayLabel)?.let { cachedIcon ->
         return cachedIcon
     }
 
@@ -129,7 +129,7 @@ fun createTileTextIcon(context: Context, labelText: String): Icon {
     canvas.drawText(displayLabel, size / 2f, yOffset, textPaint)
 
     val icon = Icon.createWithBitmap(bitmap)
-    iconCache.put(displayLabel, icon)
+    TileIconCache.cache.put(displayLabel, icon)
     return icon
 }
 

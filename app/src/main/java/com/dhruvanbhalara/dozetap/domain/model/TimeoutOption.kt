@@ -43,15 +43,15 @@ data class TimeoutOption(
         )
 
         /**
-         * Matches or creates a [TimeoutOption] corresponding to the given duration in milliseconds.
+         * Matches a [TimeoutOption] corresponding to the given duration in milliseconds,
+         * resolving non-standard or intermediate millisecond values to the nearest preset.
          *
          * @param ms The duration in milliseconds.
-         * @return The exact preset matching [ms], nearest preset match, or a custom formatted [TimeoutOption].
+         * @return The exact or nearest [TimeoutOption] preset matching [ms].
          */
         fun fromMilliseconds(ms: Int): TimeoutOption {
             if (ms >= 86_400_000 || ms == Int.MAX_VALUE) return NEVER
-            return DEFAULT_PRESETS.minByOrNull { kotlin.math.abs(it.milliseconds - ms) }
-                ?: TimeoutOption(ms, formatShortLabel(ms), formatDisplayLabel(ms))
+            return DEFAULT_PRESETS.minByOrNull { kotlin.math.abs(it.milliseconds - ms) } ?: FIFTEEN_SEC
         }
 
         private fun formatShortLabel(ms: Int): String {
