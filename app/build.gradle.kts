@@ -131,6 +131,12 @@ android {
             signingConfig = null // Inherit from flavor
         }
     }
+    testOptions {
+        unitTests {
+            // Allow android.util.Log (and other framework stubs) to be no-ops in JVM unit tests
+            isReturnDefaultValues = true
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

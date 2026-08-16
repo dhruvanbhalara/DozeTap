@@ -1,68 +1,171 @@
 package com.dhruvanbhalara.dozetap.data.repository
 
+import android.content.ContentResolver
+import android.content.Context
+import android.provider.Settings
 import com.dhruvanbhalara.dozetap.domain.model.TimeoutOption
-import com.dhruvanbhalara.dozetap.fakes.FakeTimeoutRepository
+import com.dhruvanbhalara.dozetap.fakes.FakePreferencesRepository
+import com.dhruvanbhalara.dozetap.fakes.FakeSystemSettings
+import com.dhruvanbhalara.dozetap.fakes.FakeSystemSettingsWriter
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
-/**
- * Contract tests verifying [TimeoutRepositoryImpl] delegation logic using [FakeTimeoutRepository]
- * as a proxy.
- *
- * Note: [TimeoutRepositoryImpl] methods that call [android.provider.Settings.System] or
- * [android.content.ContentResolver] (canWriteSettings, getCurrentTimeout, setTimeout,
- * observeCurrentTimeout) require an Android [android.content.Context] and must be covered
- * by instrumented tests in the androidTest source set.
- *
- * The tests here verify the observable contract of the interface, guarding that
- * FakeTimeoutRepository correctly models the behaviour expected from the real implementation.
- */
 class TimeoutRepositoryImplTest {
 
-    /** Verifies that getPreviousTimeout returns null before any timeout change is recorded. */
-    @Test
-    fun `getPreviousTimeout returns null when no previous timeout is stored`() = runTest {
-        val fakeRepo = FakeTimeoutRepository(initialTimeout = TimeoutOption.THIRTY_SEC)
+    private lateinit var fakePreferencesRepo: FakePreferencesRepository
+    private lateinit var fakeSystemSettings: FakeSystemSettings
+    private lateinit var fakeSystemSettingsWriter: FakeSystemSettingsWriter
+    private lateinit var mockContext: Context
+    private lateinit var mockContentResolver: ContentResolver
+    private lateinit var repository: TimeoutRepositoryImpl
 
-        val prev = fakeRepo.getPreviousTimeout()
+    @Before
+    fun setup() {
+        fakePreferencesRepo = FakePreferencesRepository()
+        fakeSystemSettings = FakeSystemSettings()
+        fakeSystemSettingsWriter = FakeSystemSettingsWriter()
+        mockContext = mockk()
+        mockContentResolver = mockk(relaxed = true)
 
-        assertNull(prev)
+        every { mockContext.contentResolver } returns mockContentResolver
+
+        repository = TimeoutRepositoryImpl(
+            context = mockContext,
+            preferencesRepository = fakePreferencesRepo,
+            systemSettings = fakeSystemSettings,
+            systemSettingsWriter = fakeSystemSettingsWriter
+        )
     }
 
-    /** Verifies that getPreviousTimeout returns the stored timeout after a change is applied. */
     @Test
-    fun `getPreviousTimeout returns stored timeout after a different timeout is applied`() = runTest {
-        val fakeRepo = FakeTimeoutRepository(initialTimeout = TimeoutOption.THIRTY_SEC)
-        fakeRepo.setTimeout(TimeoutOption.FIVE_MIN)
+    fun `canWriteSettings returns value from systemSettings`() {
+        fakeSystemSettings.canWriteSettings = true
+        assertTrue(repository.canWriteSettings())
 
-        val prev = fakeRepo.getPreviousTimeout()
-
-        assertEquals(TimeoutOption.THIRTY_SEC, prev)
+        fakeSystemSettings.canWriteSettings = false
+        assertFalse(repository.canWriteSettings())
     }
 
-    /** Verifies that restorePreviousTimeout returns false when no previous timeout is stored. */
     @Test
-    fun `restorePreviousTimeout returns false when no previous timeout is stored`() = runTest {
-        val fakeRepo = FakeTimeoutRepository(initialTimeout = TimeoutOption.THIRTY_SEC)
+    fun `getCurrentTimeout returns expected TimeoutOption from system settings`() {
+        // Given value in system settings
+        fakeSystemSettings.canWriteSettings = true
+        fakeSystemSettings.putInt(Settings.System.SCREEN_OFF_TIMEOUT, 60000) // 1 Min
 
-        val result = fakeRepo.restorePreviousTimeout()
+        // When
+        val currentTimeout = repository.getCurrentTimeout()
+
+        // Then
+        assertEquals(TimeoutOption.ONE_MIN, currentTimeout)
+    }
+
+    @Test
+    fun `getCurrentTimeout returns THIRTY_SEC as default when no value is stored`() {
+        // When settings is empty
+        val currentTimeout = repository.getCurrentTimeout()
+
+        // Then THIRTY_SEC is default
+        assertEquals(TimeoutOption.THIRTY_SEC, currentTimeout)
+    }
+
+    @Test
+    fun `getPreviousTimeout returns null initially`() = runTest {
+        assertNull(repository.getPreviousTimeout())
+    }
+
+    @Test
+    fun `setTimeout updates preferences and system settings when canWriteSettings is true`() = runTest {
+        // Given initial state
+        fakeSystemSettings.canWriteSettings = true
+        fakeSystemSettings.putInt(Settings.System.SCREEN_OFF_TIMEOUT, 15000) // initially 15 sec
+
+        // When
+        val result = repository.setTimeout(TimeoutOption.ONE_MIN)
+
+        // Then
+        assertTrue(result)
+        assertEquals(60000, fakeSystemSettings.getInt(Settings.System.SCREEN_OFF_TIMEOUT))
+        // Verify previous timeout was stored in preferences (was 15 sec)
+        assertEquals(TimeoutOption.FIFTEEN_SEC, repository.getPreviousTimeout())
+    }
+
+    @Test
+    fun `setTimeout falls back to systemSettingsWriter when canWriteSettings is false but writer is available`() = runTest {
+        // Given initial state
+        fakeSystemSettings.canWriteSettings = false
+        fakeSystemSettingsWriter.isWriterAvailable = true
+        fakeSystemSettingsWriter.shouldSucceed = true
+
+        // Initial system settings state for getCurrentTimeout() check
+        fakeSystemSettings.canWriteSettings = true
+        fakeSystemSettings.putInt(Settings.System.SCREEN_OFF_TIMEOUT, 30000)
+        fakeSystemSettings.canWriteSettings = false
+
+        // When
+        val result = repository.setTimeout(TimeoutOption.TWO_MIN)
+
+        // Then
+        assertTrue(result)
+        assertEquals(120000, fakeSystemSettingsWriter.writtenSettings[Settings.System.SCREEN_OFF_TIMEOUT])
+        assertEquals(TimeoutOption.THIRTY_SEC, repository.getPreviousTimeout())
+    }
+
+    @Test
+    fun `setTimeout fails when both canWriteSettings and writer are unavailable and does not update previous timeout`() = runTest {
+        fakeSystemSettings.canWriteSettings = false
+        fakeSystemSettingsWriter.isWriterAvailable = false
+
+        val result = repository.setTimeout(TimeoutOption.TEN_MIN)
 
         assertFalse(result)
+        assertNull(repository.getPreviousTimeout())
     }
 
-    /** Verifies that restorePreviousTimeout returns true and restores the previous timeout. */
     @Test
-    fun `restorePreviousTimeout returns true and restores timeout when previous exists`() = runTest {
-        val fakeRepo = FakeTimeoutRepository(initialTimeout = TimeoutOption.THIRTY_SEC)
-        fakeRepo.setTimeout(TimeoutOption.TEN_MIN)
+    fun `setTimeout does not overwrite existing previous timeout when write fails`() = runTest {
+        // Setup initial timeout and set a new one successfully to establish previous timeout
+        fakeSystemSettings.canWriteSettings = true
+        fakeSystemSettings.putInt(Settings.System.SCREEN_OFF_TIMEOUT, 15000)
+        assertTrue(repository.setTimeout(TimeoutOption.THIRTY_SEC))
+        assertEquals(TimeoutOption.FIFTEEN_SEC, repository.getPreviousTimeout())
 
-        val result = fakeRepo.restorePreviousTimeout()
+        // Now disable write access and attempt another timeout change
+        fakeSystemSettings.canWriteSettings = false
+        fakeSystemSettingsWriter.isWriterAvailable = false
 
+        val result = repository.setTimeout(TimeoutOption.TEN_MIN)
+
+        // Then write fails and previous timeout remains 15s (not overwritten with 30s)
+        assertFalse(result)
+        assertEquals(TimeoutOption.FIFTEEN_SEC, repository.getPreviousTimeout())
+    }
+
+    @Test
+    fun `restorePreviousTimeout returns false when no previous timeout exists`() = runTest {
+        assertFalse(repository.restorePreviousTimeout())
+    }
+
+    @Test
+    fun `restorePreviousTimeout sets and returns true when previous timeout exists`() = runTest {
+        // Setup initial timeout and set new one
+        fakeSystemSettings.canWriteSettings = true
+        fakeSystemSettings.putInt(Settings.System.SCREEN_OFF_TIMEOUT, 30000)
+        repository.setTimeout(TimeoutOption.TEN_MIN) // Will store 30s as previous
+
+        // When restoring
+        val result = repository.restorePreviousTimeout()
+
+        // Then it succeeds and restores 30s
         assertTrue(result)
-        assertEquals(TimeoutOption.THIRTY_SEC, fakeRepo.getCurrentTimeout())
+        assertEquals(30000, fakeSystemSettings.getInt(Settings.System.SCREEN_OFF_TIMEOUT))
     }
 }
