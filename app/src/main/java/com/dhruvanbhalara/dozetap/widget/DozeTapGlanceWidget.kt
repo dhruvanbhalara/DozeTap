@@ -7,9 +7,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
@@ -36,6 +39,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
@@ -201,6 +205,9 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
 
     @Composable
     private fun SmallWidgetLayout(currentLabel: String) {
+        val isInfinity = currentLabel.equals("Never", ignoreCase = true) || currentLabel.lowercase().contains("awake")
+        val iconRes = if (isInfinity) R.drawable.ic_infinity else R.drawable.ic_timer
+
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -214,11 +221,13 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "⏱",
-                    style = TextStyle(fontSize = 18.sp)
+                Image(
+                    provider = ImageProvider(iconRes),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
+                    modifier = GlanceModifier.size(22.dp)
                 )
-                Spacer(modifier = GlanceModifier.height(2.dp))
+                Spacer(modifier = GlanceModifier.height(4.dp))
                 Text(
                     text = currentLabel,
                     style = TextStyle(
@@ -265,16 +274,17 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
 
             Box(
                 modifier = GlanceModifier
-                    .width(44.dp)
-                    .height(44.dp)
+                    .size(44.dp)
                     .background(GlanceTheme.colors.onSecondaryContainer)
                     .cornerRadius(22.dp)
                     .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "🔄",
-                    style = TextStyle(fontSize = 16.sp)
+                Image(
+                    provider = ImageProvider(R.drawable.ic_sync),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.secondaryContainer),
+                    modifier = GlanceModifier.size(22.dp)
                 )
             }
         }
@@ -331,7 +341,8 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
             Spacer(modifier = GlanceModifier.width(4.dp))
 
             val isKeepAwakeActive = currentLabel == "Never" || currentLabel.lowercase().contains("awake")
-            val toggleBg = if (isKeepAwakeActive) GlanceTheme.colors.primaryContainer else GlanceTheme.colors.secondaryContainer
+            val toggleBg = if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.secondaryContainer
+            val iconTint = if (isKeepAwakeActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSecondaryContainer
 
             Box(
                 modifier = GlanceModifier
@@ -342,9 +353,11 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     .clickable(actionRunCallback<ToggleKeepAwakeActionCallback>()),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "☕",
-                    style = TextStyle(fontSize = 16.sp)
+                Image(
+                    provider = ImageProvider(R.drawable.ic_keep_awake),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(iconTint),
+                    modifier = GlanceModifier.size(22.dp)
                 )
             }
         }
