@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatteryFull
@@ -60,8 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,6 +98,7 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
     var showDefaultTimeoutDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
@@ -120,7 +123,10 @@ fun SettingsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onNavigateBack()
+                    }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_close),
@@ -154,7 +160,10 @@ fun SettingsScreen(
                     icon = Icons.Rounded.Timer,
                     title = stringResource(R.string.settings_item_default_timeout),
                     subtitle = uiState.defaultTimeout.localizedDisplayLabel(),
-                    onClick = { showDefaultTimeoutDialog = true }
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showDefaultTimeoutDialog = true
+                    }
                 )
             }
 
@@ -167,14 +176,20 @@ fun SettingsScreen(
                     title = stringResource(R.string.tiles_show_labels_title),
                     subtitle = stringResource(R.string.tiles_show_labels_sub),
                     checked = uiState.showTextLabels,
-                    onCheckedChange = { viewModel.setShowTextLabelsEnabled(it) }
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.setShowTextLabelsEnabled(it)
+                    }
                 )
                 SettingsSwitchItem(
                     icon = Icons.Rounded.Vibration,
                     title = stringResource(R.string.tiles_vibrate_title),
                     subtitle = stringResource(R.string.tiles_vibrate_sub),
                     checked = uiState.vibrateOnChange,
-                    onCheckedChange = { viewModel.setVibrateOnChangeEnabled(it) }
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.setVibrateOnChangeEnabled(it)
+                    }
                 )
             }
 
@@ -186,7 +201,10 @@ fun SettingsScreen(
                     icon = Icons.Rounded.Language,
                     title = stringResource(R.string.settings_item_language),
                     subtitle = currentLanguageLabel,
-                    onClick = { showLanguageDialog = true }
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showLanguageDialog = true
+                    }
                 )
             }
 
@@ -199,13 +217,19 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_item_dynamic_color),
                     subtitle = stringResource(R.string.settings_item_dynamic_color_sub),
                     checked = uiState.isDynamicColorEnabled,
-                    onCheckedChange = { viewModel.setDynamicColorEnabled(it) }
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.setDynamicColorEnabled(it)
+                    }
                 )
                 SettingsClickableItem(
                     icon = Icons.Rounded.DarkMode,
                     title = stringResource(R.string.settings_item_dark_mode),
                     subtitle = stringResource(uiState.darkThemeConfig.labelRes()),
-                    onClick = { showThemeDialog = true }
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showThemeDialog = true
+                    }
                 )
             }
 
@@ -218,6 +242,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_item_battery_opt),
                     subtitle = stringResource(R.string.settings_item_battery_opt_sub),
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                         context.startActivity(intent)
                     }
@@ -226,13 +251,19 @@ fun SettingsScreen(
                     icon = Icons.Rounded.Bolt,
                     title = stringResource(R.string.settings_item_shizuku),
                     subtitle = stringResource(R.string.settings_item_shizuku_sub),
-                    onClick = { showShizukuDialog = true }
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showShizukuDialog = true
+                    }
                 )
                 SettingsClickableItem(
                     icon = Icons.Rounded.PrivacyTip,
                     title = stringResource(R.string.settings_item_privacy),
                     subtitle = stringResource(R.string.settings_item_privacy_sub),
-                    onClick = { showPrivacyDialog = true }
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showPrivacyDialog = true
+                    }
                 )
                 SettingsClickableItem(
                     icon = Icons.Rounded.Info,
@@ -245,6 +276,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_item_feedback),
                     subtitle = stringResource(R.string.settings_item_feedback_sub),
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         val intent = Intent(Intent.ACTION_SENDTO).apply {
                             data = Uri.parse("mailto:${com.dhruvanbhalara.dozetap.util.AppConstants.SUPPORT_EMAIL}?subject=${com.dhruvanbhalara.dozetap.util.AppConstants.FEEDBACK_SUBJECT}")
                         }
@@ -256,6 +288,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_item_github),
                     subtitle = stringResource(R.string.settings_item_github_sub),
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(com.dhruvanbhalara.dozetap.util.AppConstants.GITHUB_REPO_URL))
                         context.startActivity(intent)
                     }
@@ -283,20 +316,38 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 TimeoutOption.DEFAULT_PRESETS.forEach { option ->
+                    val isOptionSelected = uiState.defaultTimeout.milliseconds == option.milliseconds
+                    val optionInteractionSource = remember { MutableInteractionSource() }
+                    val isOptionPressed by optionInteractionSource.collectIsPressedAsState()
+                    val optionScale by animateFloatAsState(
+                        targetValue = if (isOptionPressed) 0.98f else 1.0f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy),
+                        label = "optionScale"
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = optionScale
+                                scaleY = optionScale
+                            }
                             .clip(MaterialTheme.shapes.medium)
-                            .clickable {
+                            .clickable(
+                                interactionSource = optionInteractionSource,
+                                indication = null
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.setDefaultTimeout(option)
                                 showDefaultTimeoutDialog = false
                             }
                             .padding(vertical = 12.dp, horizontal = 8.dp)
                     ) {
                         RadioButton(
-                            selected = uiState.defaultTimeout.milliseconds == option.milliseconds,
+                            selected = isOptionSelected,
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.setDefaultTimeout(option)
                                 showDefaultTimeoutDialog = false
                             }
@@ -337,20 +388,38 @@ fun SettingsScreen(
                     DarkThemeConfig.AMOLED
                 )
                 themeOptions.forEach { config ->
+                    val isThemeSelected = uiState.darkThemeConfig == config
+                    val themeInteractionSource = remember { MutableInteractionSource() }
+                    val isThemePressed by themeInteractionSource.collectIsPressedAsState()
+                    val themeScale by animateFloatAsState(
+                        targetValue = if (isThemePressed) 0.98f else 1.0f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy),
+                        label = "themeScale"
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = themeScale
+                                scaleY = themeScale
+                            }
                             .clip(MaterialTheme.shapes.medium)
-                            .clickable {
+                            .clickable(
+                                interactionSource = themeInteractionSource,
+                                indication = null
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.setDarkThemeConfig(config)
                                 showThemeDialog = false
                             }
                             .padding(vertical = 12.dp, horizontal = 8.dp)
                     ) {
                         RadioButton(
-                            selected = uiState.darkThemeConfig == config,
+                            selected = isThemeSelected,
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.setDarkThemeConfig(config)
                                 showThemeDialog = false
                             }
@@ -389,20 +458,38 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 languages.forEach { (tag, label) ->
+                    val isLangSelected = uiState.appLanguage == tag
+                    val langInteractionSource = remember { MutableInteractionSource() }
+                    val isLangPressed by langInteractionSource.collectIsPressedAsState()
+                    val langScale by animateFloatAsState(
+                        targetValue = if (isLangPressed) 0.98f else 1.0f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy),
+                        label = "langScale"
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = langScale
+                                scaleY = langScale
+                            }
                             .clip(MaterialTheme.shapes.medium)
-                            .clickable {
+                            .clickable(
+                                interactionSource = langInteractionSource,
+                                indication = null
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.setAppLanguage(tag)
                                 showLanguageDialog = false
                             }
                             .padding(vertical = 12.dp, horizontal = 8.dp)
                     ) {
                         RadioButton(
-                            selected = uiState.appLanguage == tag,
+                            selected = isLangSelected,
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.setAppLanguage(tag)
                                 showLanguageDialog = false
                             }
@@ -479,6 +566,7 @@ private fun SettingsGroupContainer(content: @Composable () -> Unit) {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -549,9 +637,27 @@ private fun SettingsSwitchItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.98f else 1.0f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "switchItemScale"
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(MaterialTheme.shapes.large)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = { onCheckedChange(!checked) }
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
