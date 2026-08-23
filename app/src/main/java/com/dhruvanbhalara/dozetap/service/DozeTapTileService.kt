@@ -86,6 +86,17 @@ private object TileIconCache {
 }
 
 /**
+ * Resolves short label into display text or infinity mathematical symbol for the Quick Settings tile icon.
+ */
+fun resolveTileDisplayLabel(labelText: String): String {
+    return if (labelText.equals("Never", ignoreCase = true) || labelText.equals("Awake", ignoreCase = true)) {
+        "∞"
+    } else {
+        labelText
+    }
+}
+
+/**
  * Renders or retrieves cached text badge [Icon] for Quick Settings tile canvas.
  *
  * @param context Application context.
@@ -93,11 +104,7 @@ private object TileIconCache {
  * @return Drawn or cached [Icon] containing text badge.
  */
 fun createTileTextIcon(context: Context, labelText: String): Icon {
-    val displayLabel = if (labelText.equals("Never", ignoreCase = true) || labelText.equals("Awake", ignoreCase = true)) {
-        "∞"
-    } else {
-        labelText
-    }
+    val displayLabel = resolveTileDisplayLabel(labelText)
 
     TileIconCache.cache.get(displayLabel)?.let { cachedIcon ->
         return cachedIcon
@@ -110,16 +117,21 @@ fun createTileTextIcon(context: Context, labelText: String): Icon {
 
     canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
 
-    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
         color = Color.WHITE
         style = Paint.Style.STROKE
-        strokeWidth = 3f * density
+        strokeWidth = if (displayLabel == "∞") 3.5f * density else 2.5f * density
     }
     canvas.drawCircle(size / 2f, size / 2f, (size / 2f) - (3f * density), bgPaint)
 
-    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val isInfinity = displayLabel == "∞"
+    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.DITHER_FLAG).apply {
         color = Color.WHITE
-        textSize = if (displayLabel.length > 3) 13f * density else 17f * density
+        textSize = when {
+            isInfinity -> 22f * density
+            displayLabel.length > 3 -> 13f * density
+            else -> 17f * density
+        }
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textAlign = Paint.Align.CENTER
     }
