@@ -5,21 +5,33 @@ import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,23 +68,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.key
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhruvanbhalara.dozetap.R
@@ -83,6 +94,7 @@ import com.dhruvanbhalara.dozetap.ui.util.localizedShortLabel
 /**
  * Main Dashboard screen displaying current screen timeout status, quick presets grid,
  * keep awake toggle action, and compact quick setup CTAs.
+ * Features ambient breathing pulse aura, spring physics micro-interactions, and smooth layout transitions.
  *
  * @param viewModel ViewModel managing home dashboard state and side effects.
  * @param onNavigateToSettings Callback to navigate to settings screen.
@@ -136,6 +148,7 @@ fun HomeScreen(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
+        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
         label = "heroContainerColor"
     )
 
@@ -145,19 +158,47 @@ fun HomeScreen(
         } else {
             MaterialTheme.colorScheme.onSurface
         },
+        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
         label = "heroContentColor"
     )
 
     val keepAwakeRotation by animateFloatAsState(
         targetValue = if (uiState.isKeepScreenOnActive) 360f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+        animationSpec = spring(
+            stiffness = Spring.StiffnessMediumLow,
+            dampingRatio = Spring.DampingRatioMediumBouncy
+        ),
         label = "keepAwakeRotation"
     )
 
     val heroCircleScale by animateFloatAsState(
-        targetValue = if (uiState.isKeepScreenOnActive) 1.06f else 1.0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+        targetValue = if (uiState.isKeepScreenOnActive) 1.08f else 1.0f,
+        animationSpec = spring(
+            stiffness = Spring.StiffnessMediumLow,
+            dampingRatio = Spring.DampingRatioMediumBouncy
+        ),
         label = "heroCircleScale"
+    )
+
+    // Ambient breathing aura pulse when Keep Awake is active
+    val infiniteTransition = rememberInfiniteTransition(label = "breathingAuraTransition")
+    val auraScale by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.24f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "auraScale"
+    )
+    val auraAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "auraAlpha"
     )
 
     Scaffold(
@@ -199,25 +240,31 @@ fun HomeScreen(
         ) {
             Spacer(modifier = Modifier.height(4.dp))
 
-            if (!uiState.canWriteSettings) {
-                PermissionBanner(
-                    onRequestPermission = {
-                        val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
-                            data = Uri.parse("package:${context.packageName}")
+            AnimatedVisibility(
+                visible = !uiState.canWriteSettings,
+                enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+                exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
+            ) {
+                Column {
+                    PermissionBanner(
+                        onRequestPermission = {
+                            val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                                data = Uri.parse("package:${context.packageName}")
+                            }
+                            context.startActivity(intent)
+                        },
+                        isShizukuRunning = uiState.isShizukuRunning,
+                        onRequestShizukuPermission = {
+                            viewModel.grantPermissionWithShizuku()
                         }
-                        context.startActivity(intent)
-                    },
-                    isShizukuRunning = uiState.isShizukuRunning,
-                    onRequestShizukuPermission = {
-                        viewModel.grantPermissionWithShizuku()
-                    }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
 
             val actionAlpha = if (uiState.canWriteSettings) 1.0f else 0.6f
 
-            // 1. HERO STATUS HEADER (Restored Active Timeout Visualizer)
+            // 1. HERO STATUS HEADER (Expressive Active Timeout Visualizer)
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = heroContainerColor,
@@ -238,57 +285,92 @@ fun HomeScreen(
                         color = heroContentColor
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .size(112.dp)
-                            .graphicsLayer {
-                                scaleX = heroCircleScale
-                                scaleY = heroCircleScale
-                            },
-                        tonalElevation = 4.dp
+                    // Dial container with ambient aura layer
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(136.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                AnimatedContent(
-                                    targetState = if (uiState.isKeepScreenOnActive) {
-                                        stringResource(R.string.home_status_awake)
-                                    } else {
-                                        uiState.currentSystemTimeout.localizedShortLabel()
-                                    },
-                                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                    label = "timeoutDisplay"
-                                ) { label ->
+                        if (uiState.isKeepScreenOnActive) {
+                            Box(
+                                modifier = Modifier
+                                    .size(112.dp)
+                                    .graphicsLayer {
+                                        scaleX = auraScale
+                                        scaleY = auraScale
+                                        alpha = auraAlpha
+                                    }
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .size(112.dp)
+                                .graphicsLayer {
+                                    scaleX = heroCircleScale
+                                    scaleY = heroCircleScale
+                                },
+                            tonalElevation = 4.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    AnimatedContent(
+                                        targetState = if (uiState.isKeepScreenOnActive) {
+                                            stringResource(R.string.home_status_awake)
+                                        } else {
+                                            uiState.currentSystemTimeout.localizedShortLabel()
+                                        },
+                                        transitionSpec = {
+                                            (slideInVertically { height -> height / 2 } + fadeIn(tween(200)))
+                                                .togetherWith(slideOutVertically { height -> -height / 2 } + fadeOut(tween(200)))
+                                        },
+                                        label = "timeoutDisplay"
+                                    ) { label ->
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                        text = if (uiState.isKeepScreenOnActive) {
+                                            stringResource(R.string.home_status_awake)
+                                        } else {
+                                            stringResource(R.string.home_status_timeout)
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(
-                                    text = if (uiState.isKeepScreenOnActive) {
-                                        stringResource(R.string.home_status_awake)
-                                    } else {
-                                        stringResource(R.string.home_status_timeout)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    val keepAwakeButtonSource = remember { MutableInteractionSource() }
+                    val isKeepAwakePressed by keepAwakeButtonSource.collectIsPressedAsState()
+                    val keepAwakeButtonScale by animateFloatAsState(
+                        targetValue = if (isKeepAwakePressed) 0.96f else 1.0f,
+                        animationSpec = spring(
+                            stiffness = Spring.StiffnessMedium,
+                            dampingRatio = Spring.DampingRatioMediumBouncy
+                        ),
+                        label = "keepAwakeButtonScale"
+                    )
+
                     FilledTonalButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.toggleKeepScreenOn()
                         },
+                        interactionSource = keepAwakeButtonSource,
                         shape = CircleShape,
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -297,6 +379,10 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(44.dp)
+                            .graphicsLayer {
+                                scaleX = keepAwakeButtonScale
+                                scaleY = keepAwakeButtonScale
+                            }
                     ) {
                         Icon(
                             imageVector = if (uiState.isKeepScreenOnActive) Icons.Rounded.CheckCircle else Icons.Rounded.Nightlight,
@@ -320,7 +406,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 2. QUICK PRESETS GRID (Symmetrical 4 Columns x 2 Rows)
+            // 2. QUICK PRESETS GRID (Symmetrical 4 Columns x 2 Rows with Spring Touch Physics)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Start
@@ -348,38 +434,42 @@ fun HomeScreen(
                         val isSelected = uiState.selectedOption.milliseconds == option.milliseconds && !uiState.isKeepScreenOnActive
                         val isCurrentApplied = uiState.currentSystemTimeout.milliseconds == option.milliseconds && !uiState.isKeepScreenOnActive
 
-                        val cardContainerColor = when {
-                            isSelected || isCurrentApplied -> MaterialTheme.colorScheme.primaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceContainer
-                        }
+                        val isHighlighted = isSelected || isCurrentApplied
 
-                        val cardContentColor = when {
-                            isSelected || isCurrentApplied -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
+                        val cardContainerColor by animateColorAsState(
+                            targetValue = when {
+                                isHighlighted -> MaterialTheme.colorScheme.primaryContainer
+                                else -> MaterialTheme.colorScheme.surfaceContainer
+                            },
+                            animationSpec = tween(durationMillis = 250),
+                            label = "presetContainerColor"
+                        )
 
-                        val cardBorder = if (isSelected || isCurrentApplied) {
-                            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                        } else {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        }
+                        val cardContentColor by animateColorAsState(
+                            targetValue = when {
+                                isHighlighted -> MaterialTheme.colorScheme.onPrimaryContainer
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
+                            animationSpec = tween(durationMillis = 250),
+                            label = "presetContentColor"
+                        )
 
                         val isNever = option.milliseconds == Int.MAX_VALUE
                         val cardIcon = when {
-                            isSelected || isCurrentApplied -> Icons.Rounded.CheckCircle
+                            isHighlighted -> Icons.Rounded.CheckCircle
                             isNever -> Icons.Rounded.AllInclusive
                             else -> Icons.Rounded.Timer
                         }
 
                         val iconTint = when {
-                            isSelected || isCurrentApplied -> cardContentColor
+                            isHighlighted -> cardContentColor
                             isNever -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.primary
                         }
 
                         val textColor = when {
                             isNever -> MaterialTheme.colorScheme.error
-                            isSelected || isCurrentApplied -> cardContentColor
+                            isHighlighted -> cardContentColor
                             else -> MaterialTheme.colorScheme.onSurface
                         }
 
@@ -387,10 +477,19 @@ fun HomeScreen(
                         val cardInteractionSource = remember { MutableInteractionSource() }
                         val isCardPressed by cardInteractionSource.collectIsPressedAsState()
                         val cardScale by animateFloatAsState(
-                            targetValue = if (isCardPressed) 0.94f else 1.0f,
-                            animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
-                            label = "cardScale"
+                            targetValue = if (isCardPressed) 0.92f else 1.0f,
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessMedium,
+                                dampingRatio = Spring.DampingRatioMediumBouncy
+                            ),
+                            label = "presetCardScale"
                         )
+
+                        val cardBorder = if (isHighlighted) {
+                            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        }
 
                         Card(
                             onClick = {
@@ -458,14 +557,33 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        val tileBtnSource = remember { MutableInteractionSource() }
+                        val isTileBtnPressed by tileBtnSource.collectIsPressedAsState()
+                        val tileBtnScale by animateFloatAsState(
+                            targetValue = if (isTileBtnPressed) 0.95f else 1.0f,
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessMedium,
+                                dampingRatio = Spring.DampingRatioMediumBouncy
+                            ),
+                            label = "tileBtnScale"
+                        )
+
                         OutlinedButton(
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (!viewModel.requestAddTileNative()) {
                                     showTileDialog = true
                                 }
                             },
+                            interactionSource = tileBtnSource,
                             shape = CircleShape,
-                            modifier = Modifier.weight(1f).height(42.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .graphicsLayer {
+                                    scaleX = tileBtnScale
+                                    scaleY = tileBtnScale
+                                }
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
@@ -479,14 +597,33 @@ fun HomeScreen(
                             )
                         }
 
+                        val widgetBtnSource = remember { MutableInteractionSource() }
+                        val isWidgetBtnPressed by widgetBtnSource.collectIsPressedAsState()
+                        val widgetBtnScale by animateFloatAsState(
+                            targetValue = if (isWidgetBtnPressed) 0.95f else 1.0f,
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessMedium,
+                                dampingRatio = Spring.DampingRatioMediumBouncy
+                            ),
+                            label = "widgetBtnScale"
+                        )
+
                         OutlinedButton(
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (!viewModel.requestAddWidget()) {
                                     Toast.makeText(context, widgetHintMessage, Toast.LENGTH_LONG).show()
                                 }
                             },
+                            interactionSource = widgetBtnSource,
                             shape = CircleShape,
-                            modifier = Modifier.weight(1f).height(42.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .graphicsLayer {
+                                    scaleX = widgetBtnScale
+                                    scaleY = widgetBtnScale
+                                }
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Widgets,
