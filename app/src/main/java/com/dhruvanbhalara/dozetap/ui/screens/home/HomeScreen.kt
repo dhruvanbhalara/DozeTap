@@ -86,8 +86,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.dhruvanbhalara.dozetap.R
 import com.dhruvanbhalara.dozetap.domain.model.TimeoutOption
+import com.dhruvanbhalara.dozetap.ui.components.DialGauge
 import com.dhruvanbhalara.dozetap.ui.components.PermissionBanner
 import com.dhruvanbhalara.dozetap.ui.util.localizedShortLabel
 
@@ -287,53 +290,51 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Dial container with ambient aura layer
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(136.dp)
+                    // Dial Gauge with interactive progress sweep, discrete preset ticks, and ambient aura
+                    DialGauge(
+                        currentTimeoutMs = uiState.currentSystemTimeout.milliseconds,
+                        isKeepScreenOnActive = uiState.isKeepScreenOnActive,
+                        size = 200.dp,
+                        strokeWidth = 11.dp
                     ) {
-                        if (uiState.isKeepScreenOnActive) {
-                            Box(
-                                modifier = Modifier
-                                    .size(112.dp)
-                                    .graphicsLayer {
-                                        scaleX = auraScale
-                                        scaleY = auraScale
-                                        alpha = auraAlpha
-                                    }
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                            )
-                        }
-
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
-                                .size(112.dp)
+                                .size(136.dp)
                                 .graphicsLayer {
                                     scaleX = heroCircleScale
                                     scaleY = heroCircleScale
                                 },
-                            tonalElevation = 4.dp
+                            tonalElevation = 6.dp
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     AnimatedContent(
                                         targetState = if (uiState.isKeepScreenOnActive) {
-                                            stringResource(R.string.home_status_awake)
+                                            TimeoutOption.NEVER
                                         } else {
-                                            uiState.currentSystemTimeout.localizedShortLabel()
+                                            uiState.currentSystemTimeout
                                         },
                                         transitionSpec = {
-                                            (slideInVertically { height -> height / 2 } + fadeIn(tween(200)))
-                                                .togetherWith(slideOutVertically { height -> -height / 2 } + fadeOut(tween(200)))
+                                            if (targetState.milliseconds >= initialState.milliseconds) {
+                                                (slideInVertically { height -> height } + fadeIn(tween(220)))
+                                                    .togetherWith(slideOutVertically { height -> -height } + fadeOut(tween(220)))
+                                            } else {
+                                                (slideInVertically { height -> -height } + fadeIn(tween(220)))
+                                                    .togetherWith(slideOutVertically { height -> height } + fadeOut(tween(220)))
+                                            }
                                         },
-                                        label = "timeoutDisplay"
-                                    ) { label ->
+                                        label = "kineticTimeoutDisplay"
+                                    ) { option ->
+                                        val labelText = if (uiState.isKeepScreenOnActive) {
+                                            stringResource(R.string.home_status_awake)
+                                        } else {
+                                            option.localizedShortLabel()
+                                        }
                                         Text(
-                                            text = label,
+                                            text = labelText,
                                             style = MaterialTheme.typography.headlineMedium,
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -485,8 +486,25 @@ fun HomeScreen(
                             label = "presetCardScale"
                         )
 
+                        val cardCornerRadius by animateDpAsState(
+                            targetValue = if (isHighlighted) 22.dp else 16.dp,
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessMediumLow,
+                                dampingRatio = Spring.DampingRatioMediumBouncy
+                            ),
+                            label = "presetCardCornerRadius"
+                        )
+
                         val cardBorder = if (isHighlighted) {
-                            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                            BorderStroke(
+                                2.dp,
+                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.tertiary
+                                    )
+                                )
+                            )
                         } else {
                             BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         }
@@ -498,7 +516,7 @@ fun HomeScreen(
                                 viewModel.applyTimeout()
                             },
                             interactionSource = cardInteractionSource,
-                            shape = MaterialTheme.shapes.large,
+                            shape = RoundedCornerShape(cardCornerRadius),
                             colors = CardDefaults.cardColors(
                                 containerColor = cardContainerColor,
                                 contentColor = cardContentColor
