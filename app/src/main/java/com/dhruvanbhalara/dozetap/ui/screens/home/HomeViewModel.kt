@@ -12,6 +12,7 @@ import com.dhruvanbhalara.dozetap.domain.usecase.SetScreenTimeoutUseCase
 import com.dhruvanbhalara.dozetap.domain.usecase.ToggleKeepScreenOnUseCase
 import com.dhruvanbhalara.dozetap.util.PlatformSystemManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,9 +60,10 @@ class HomeViewModel @Inject constructor(
     private val getScreenTimeoutUseCase: GetScreenTimeoutUseCase,
     private val setScreenTimeoutUseCase: SetScreenTimeoutUseCase,
     private val toggleKeepScreenOnUseCase: ToggleKeepScreenOnUseCase,
-    val platformSystemManager: PlatformSystemManager
+    private val platformSystemManager: PlatformSystemManager
 ) : ViewModel() {
 
+    private var pollingJob: Job? = null
     private val _selectedOption = MutableStateFlow<TimeoutOption?>(null)
     private val _permissionStateFlow = MutableStateFlow(timeoutRepository.canWriteSettings())
     private val _uiEffect = Channel<HomeUiEffect>(Channel.BUFFERED)
@@ -105,9 +107,6 @@ class HomeViewModel @Inject constructor(
 
     /**
      * Refreshes permission and timeout status on screen foreground events.
-     */
-    /**
-     * Refreshes permission and timeout status on screen foreground events.
      * Polls for AppOps IPC propagation delay after returning from System Settings.
      */
     fun refreshState() {
@@ -117,7 +116,8 @@ class HomeViewModel @Inject constructor(
         _selectedOption.update { current }
 
         if (!canWrite) {
-            viewModelScope.launch {
+            pollingJob?.cancel()
+            pollingJob = viewModelScope.launch {
                 val delays = listOf(100L, 250L, 500L, 1000L)
                 for (delayMs in delays) {
                     kotlinx.coroutines.delay(delayMs)
@@ -129,6 +129,15 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
+    /** Helper delegating to [PlatformSystemManager] to generate system settings intent. */
+    fun getWriteSettingsPermissionIntent() = platformSystemManager.getWriteSettingsPermissionIntent()
+
+    /** Helper delegating to [PlatformSystemManager] to request Quick Settings tile addition. */
+    fun requestAddTileNative(): Boolean = platformSystemManager.requestAddTileNative()
+
+    /** Helper delegating to [PlatformSystemManager] to request pin home screen widget. */
+    fun requestAddWidget(): Boolean = platformSystemManager.requestAddWidget()
 
     private fun verifyPermission(): Boolean {
         val canWrite = timeoutRepository.canWriteSettings()

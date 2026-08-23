@@ -2,10 +2,12 @@ package com.dhruvanbhalara.dozetap.data.repository
 
 import android.content.Context
 import android.os.Handler
-import android.os.Looper
+import android.os.HandlerThread
 import android.provider.Settings
 import com.dhruvanbhalara.dozetap.domain.model.TimeoutOption
 import com.dhruvanbhalara.dozetap.domain.repository.IPreferencesRepository
+import com.dhruvanbhalara.dozetap.domain.repository.ISystemSettings
+import com.dhruvanbhalara.dozetap.domain.repository.ISystemSettingsWriter
 import com.dhruvanbhalara.dozetap.domain.repository.ITimeoutRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -27,31 +29,29 @@ import javax.inject.Singleton
  *
  * @property context The application context used for content resolver operations.
  * @property preferencesRepository Repository used to persist previous timeout state across Process Death.
+ * @property systemSettings Abstraction for reading/writing system settings.
+ * @property systemSettingsWriter Abstraction for elevated system settings writes via Shizuku shell commands.
  */
 @Singleton
 class TimeoutRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val preferencesRepository: IPreferencesRepository
+    private val preferencesRepository: IPreferencesRepository,
+    private val systemSettings: ISystemSettings,
+    private val systemSettingsWriter: ISystemSettingsWriter
 ) : ITimeoutRepository {
 
     override fun canWriteSettings(): Boolean {
-        return Settings.System.canWrite(context)
+        return systemSettings.canWrite()
     }
 
     override fun getCurrentTimeout(): TimeoutOption {
-        return try {
-            val ms = Settings.System.getInt(
-                context.contentResolver,
-                Settings.System.SCREEN_OFF_TIMEOUT
-            )
-            TimeoutOption.fromMilliseconds(ms)
-        } catch (e: Exception) {
-            TimeoutOption.THIRTY_SEC
-        }
+        val ms = systemSettings.getInt(Settings.System.SCREEN_OFF_TIMEOUT) ?: return TimeoutOption.THIRTY_SEC
+        return TimeoutOption.fromMilliseconds(ms)
     }
 
     override fun observeCurrentTimeout(): Flow<TimeoutOption> = callbackFlow {
-        val handler = Handler(Looper.getMainLooper())
+        val handlerThread = HandlerThread("TimeoutContentObserver").apply { start() }
+        val handler = Handler(handlerThread.looper)
         val observer = object : android.database.ContentObserver(handler) {
             override fun onChange(selfChange: Boolean) {
                 trySend(getCurrentTimeout())
@@ -68,25 +68,27 @@ class TimeoutRepositoryImpl @Inject constructor(
 
         awaitClose {
             context.contentResolver.unregisterContentObserver(observer)
+            handlerThread.quitSafely()
         }
     }.flowOn(Dispatchers.IO)
 
     override suspend fun setTimeout(option: TimeoutOption): Boolean = withContext(Dispatchers.IO) {
-        if (!canWriteSettings()) return@withContext false
         val current = getCurrentTimeout()
-        if (current.milliseconds != option.milliseconds) {
+
+        var writeSuccess = false
+        if (systemSettings.canWrite()) {
+            writeSuccess = systemSettings.putInt(Settings.System.SCREEN_OFF_TIMEOUT, option.milliseconds)
+        }
+
+        if (!writeSuccess && systemSettingsWriter.isAvailable()) {
+            writeSuccess = systemSettingsWriter.putInt(Settings.System.SCREEN_OFF_TIMEOUT, option.milliseconds)
+        }
+
+        if (writeSuccess && current.milliseconds != option.milliseconds) {
             preferencesRepository.setPreviousTimeout(current)
         }
 
-        try {
-            Settings.System.putInt(
-                context.contentResolver,
-                Settings.System.SCREEN_OFF_TIMEOUT,
-                option.milliseconds
-            )
-        } catch (e: Exception) {
-            false
-        }
+        writeSuccess
     }
 
     override suspend fun getPreviousTimeout(): TimeoutOption? {

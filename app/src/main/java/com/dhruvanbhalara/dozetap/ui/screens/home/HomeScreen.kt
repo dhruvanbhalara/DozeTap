@@ -114,15 +114,15 @@ fun HomeScreen(
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 }
                 is HomeUiEffect.RequestWriteSettingsPermission -> {
-                    context.startActivity(viewModel.platformSystemManager.getWriteSettingsPermissionIntent())
+                    context.startActivity(viewModel.getWriteSettingsPermissionIntent())
                 }
                 is HomeUiEffect.ShowAddTileInstructions -> {
-                    if (!viewModel.platformSystemManager.requestAddTileNative()) {
+                    if (!viewModel.requestAddTileNative()) {
                         showTileDialog = true
                     }
                 }
                 is HomeUiEffect.RequestAddWidget -> {
-                    if (!viewModel.platformSystemManager.requestAddWidget()) {
+                    if (!viewModel.requestAddWidget()) {
                         Toast.makeText(context, widgetHintMessage, Toast.LENGTH_LONG).show()
                     }
                 }
@@ -460,7 +460,7 @@ fun HomeScreen(
                     ) {
                         OutlinedButton(
                             onClick = {
-                                if (!viewModel.platformSystemManager.requestAddTileNative()) {
+                                if (!viewModel.requestAddTileNative()) {
                                     showTileDialog = true
                                 }
                             },
@@ -481,7 +481,7 @@ fun HomeScreen(
 
                         OutlinedButton(
                             onClick = {
-                                if (!viewModel.platformSystemManager.requestAddWidget()) {
+                                if (!viewModel.requestAddWidget()) {
                                     Toast.makeText(context, widgetHintMessage, Toast.LENGTH_LONG).show()
                                 }
                             },

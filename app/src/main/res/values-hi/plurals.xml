@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<plurals-resource xmlns:android="http://schemas.android.com/apk/res/android">
+<resources>
     <plurals name="timeout_seconds_display">
         <item quantity="one">%d सेकंड</item>
         <item quantity="other">%d सेकंड</item>
@@ -12,4 +12,4 @@
         <item quantity="one">%d घंटा</item>
         <item quantity="other">%d घंटे</item>
     </plurals>
-</plurals-resource>
+</resources>

@@ -124,6 +124,13 @@
     <string name="permission_btn_shizuku">Grant via Shizuku (One-Tap)</string>
     <string name="permission_btn_system_settings">Open System Settings</string>
 
+    <!-- QuickActionsCard -->
+    <string name="quick_actions_title">Quick Actions</string>
+    <string name="quick_action_keep_screen_on">Keep Screen On</string>
+    <string name="quick_action_restore_previous">Restore Previous</string>
+    <string name="quick_action_add_tile">Add Tile</string>
+    <string name="quick_action_add_widget">Add Widget</string>
+
     <!-- RecentTimeoutsSection -->
     <string name="recent_timeouts_title">Recent Timeouts</string>
 

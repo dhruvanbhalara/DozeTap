@@ -50,7 +50,7 @@ data class SettingsUiState(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val preferencesRepository: IPreferencesRepository,
-    val platformSystemManager: PlatformSystemManager
+    private val platformSystemManager: PlatformSystemManager
 ) : ViewModel() {
 
     /** Triggers native Quick Settings tile addition system prompt. */

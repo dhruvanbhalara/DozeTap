@@ -31,6 +31,9 @@
     <string name="home_btn_keep_awake">स्क्रीन जगाए रखें</string>
     <string name="home_btn_disable_keep_awake">जगाए रखना बंद करें</string>
     <string name="home_section_quick_presets">त्वरित प्रीसेट</string>
+    <string name="home_quick_setup_title">त्वरित सेटअप</string>
+    <string name="home_btn_add_qs_tile">QS टाइल जोड़ें</string>
+    <string name="home_btn_add_widget">विजेट जोड़ें</string>
     <string name="home_toast_widget_hint">DozeTap विजेट जोड़ने के लिए होम स्क्रीन पर देर तक दबाएं</string>
     <string name="home_dialog_add_tile_title">Quick Settings टाइल जोड़ें</string>
     <string name="home_dialog_add_tile_body">ऊपर से दो बार नीचे स्वाइप करें → संपादन (पेंसिल) पर टैप करें → \'DozeTap Timeout\' को सक्रिय टाइल में खींचें।</string>
@@ -38,6 +41,7 @@
     <!-- SettingsScreen -->
     <string name="settings_title">सेटिंग</string>
     <string name="settings_section_general">सामान्य</string>
+    <string name="settings_section_tile">Quick Settings टाइल</string>
     <string name="settings_item_default_timeout">डिफ़ॉल्ट टाइमआउट</string>
     <string name="settings_section_language">भाषा</string>
     <string name="settings_item_language">ऐप भाषा</string>
@@ -64,6 +68,8 @@
     <string name="settings_item_about_sub">संस्करण %1$s • 100%% ओपन सोर्स &amp; निजी</string>
     <string name="settings_item_feedback">फ़ीडबैक और सहायता</string>
     <string name="settings_item_feedback_sub">फ़ीडबैक या समस्या रिपोर्ट भेजें</string>
+    <string name="settings_item_github">GitHub रिपॉजिटरी</string>
+    <string name="settings_item_github_sub">स्रोत कोड देखें, समस्याएं रिपोर्ट करें, या योगदान दें</string>
     <string name="settings_dialog_select_timeout">डिफ़ॉल्ट टाइमआउट चुनें</string>
     <string name="settings_dialog_select_theme">थीम मोड चुनें</string>
     <string name="settings_dialog_shizuku_title">Shizuku एकीकरण</string>
@@ -118,6 +124,13 @@
     <string name="permission_body">DozeTap को सिस्टम स्क्रीन टाइमआउट बदलने के लिए Write Settings अनुमति चाहिए।</string>
     <string name="permission_btn_shizuku">Shizuku से अनुमति दें (एक टैप)</string>
     <string name="permission_btn_system_settings">सिस्टम सेटिंग खोलें</string>
+
+    <!-- QuickActionsCard -->
+    <string name="quick_actions_title">त्वरित कार्य</string>
+    <string name="quick_action_keep_screen_on">स्क्रीन जगाए रखें</string>
+    <string name="quick_action_restore_previous">पिछला टाइमआउट पुनर्स्थापित करें</string>
+    <string name="quick_action_add_tile">टाइल जोड़ें</string>
+    <string name="quick_action_add_widget">विजेट जोड़ें</string>
 
     <!-- RecentTimeoutsSection -->
     <string name="recent_timeouts_title">हालिया टाइमआउट</string>

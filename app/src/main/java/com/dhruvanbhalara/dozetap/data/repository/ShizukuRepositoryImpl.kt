@@ -2,6 +2,7 @@ package com.dhruvanbhalara.dozetap.data.repository
 
 import android.content.Context
 import android.content.pm.PackageManager
+import com.dhruvanbhalara.dozetap.di.ApplicationScope
 import com.dhruvanbhalara.dozetap.domain.repository.IShizukuRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +26,7 @@ import javax.inject.Singleton
 @Singleton
 class ShizukuRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val externalScope: CoroutineScope
+    @ApplicationScope private val externalScope: CoroutineScope
 ) : IShizukuRepository {
 
     private val _isShizukuAvailableFlow = MutableStateFlow(checkAvailability())
@@ -86,27 +87,11 @@ class ShizukuRepositoryImpl @Inject constructor(
             return@withContext false
         }
 
-        return@withContext try {
-            val packageName = context.packageName
-            val method = Shizuku::class.java.getDeclaredMethod(
-                "newProcess",
-                Array<String>::class.java,
-                Array<String>::class.java,
-                String::class.java
-            )
-            method.isAccessible = true
-            val process = method.invoke(
-                null,
-                arrayOf("appops", "set", packageName, "WRITE_SETTINGS", "allow"),
-                null,
-                null
-            ) as java.lang.Process
-            val exitCode = process.waitFor()
-            updateAvailability()
-            exitCode == 0
-        } catch (_: Throwable) {
-            false
-        }
+        val exitCode = ShizukuProcessRunner.exec(
+            "appops", "set", context.packageName, "WRITE_SETTINGS", "allow"
+        )
+        updateAvailability()
+        exitCode == 0
     }
 
     private fun checkAvailability(): Boolean {
