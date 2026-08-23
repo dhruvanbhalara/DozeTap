@@ -98,10 +98,11 @@ android {
         create("prod") {
             dimension = "version"
             manifestPlaceholders["appName"] = "DozeTap"
-            signingConfigs.findByName("prodRelease")?.let { config ->
-                if (config.storeFile?.exists() == true) {
-                    signingConfig = config
-                }
+            val prodConfig = signingConfigs.findByName("prodRelease")
+            if (prodConfig?.storeFile?.exists() == true) {
+                signingConfig = prodConfig
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
         create("dev") {
@@ -109,10 +110,11 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             manifestPlaceholders["appName"] = "DozeTap Dev"
-            signingConfigs.findByName("devRelease")?.let { config ->
-                if (config.storeFile?.exists() == true) {
-                    signingConfig = config
-                }
+            val devConfig = signingConfigs.findByName("devRelease")
+            if (devConfig?.storeFile?.exists() == true) {
+                signingConfig = devConfig
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }
