@@ -8,9 +8,12 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatteryFull
@@ -373,7 +379,7 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
             ) {
                 Text(
                     text = stringResource(R.string.settings_dialog_select_theme),
@@ -381,58 +387,37 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(16.dp))
+
                 val themeOptions = listOf(
                     DarkThemeConfig.FOLLOW_SYSTEM,
                     DarkThemeConfig.LIGHT,
                     DarkThemeConfig.DARK,
                     DarkThemeConfig.AMOLED
                 )
-                themeOptions.forEach { config ->
-                    val isThemeSelected = uiState.darkThemeConfig == config
-                    val themeInteractionSource = remember { MutableInteractionSource() }
-                    val isThemePressed by themeInteractionSource.collectIsPressedAsState()
-                    val themeScale by animateFloatAsState(
-                        targetValue = if (isThemePressed) 0.98f else 1.0f,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy),
-                        label = "themeScale"
-                    )
 
+                val rows = themeOptions.chunked(2)
+                rows.forEach { pair ->
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer {
-                                scaleX = themeScale
-                                scaleY = themeScale
-                            }
-                            .clip(MaterialTheme.shapes.medium)
-                            .clickable(
-                                interactionSource = themeInteractionSource,
-                                indication = null
-                            ) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.setDarkThemeConfig(config)
-                                showThemeDialog = false
-                            }
-                            .padding(vertical = 12.dp, horizontal = 8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        RadioButton(
-                            selected = isThemeSelected,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.setDarkThemeConfig(config)
-                                showThemeDialog = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(
-                            text = stringResource(config.labelRes()),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        pair.forEach { config ->
+                            val isSelected = uiState.darkThemeConfig == config
+                            ThemePreviewCard(
+                                config = config,
+                                isSelected = isSelected,
+                                onSelect = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.setDarkThemeConfig(config)
+                                    showThemeDialog = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -685,5 +670,161 @@ private fun SettingsSwitchItem(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
+    }
+}
+
+@Composable
+private fun ThemePreviewCard(
+    config: DarkThemeConfig,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1.0f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "themePreviewScale"
+    )
+
+    val borderStroke = if (isSelected) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+    }
+
+    val (bgMockColor, surfaceMockColor, accentMockColor, textMockColor) = when (config) {
+        DarkThemeConfig.LIGHT -> listOf(
+            Color(0xFFF8FAFC),
+            Color(0xFFFFFFFF),
+            Color(0xFF059669),
+            Color(0xFF0F172A)
+        )
+        DarkThemeConfig.DARK -> listOf(
+            Color(0xFF0F172A),
+            Color(0xFF1E293B),
+            Color(0xFF34D399),
+            Color(0xFFF1F5F9)
+        )
+        DarkThemeConfig.AMOLED -> listOf(
+            Color(0xFF000000),
+            Color(0xFF0E1714),
+            Color(0xFF34D399),
+            Color(0xFFFFFFFF)
+        )
+        DarkThemeConfig.FOLLOW_SYSTEM -> listOf(
+            Color(0xFF1E293B),
+            Color(0xFF334155),
+            Color(0xFF34D399),
+            Color(0xFFF8FAFC)
+        )
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = borderStroke,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(MaterialTheme.shapes.large)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onSelect
+            )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Miniature Phone Screen Preview
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(84.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(bgMockColor)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Mini App Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 24.dp, height = 4.dp)
+                                .clip(CircleShape)
+                                .background(accentMockColor)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(textMockColor.copy(alpha = 0.5f))
+                        )
+                    }
+
+                    // Mini Dial Ring
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(surfaceMockColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(accentMockColor.copy(alpha = 0.25f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(accentMockColor)
+                            )
+                        }
+                    }
+
+                    // Mini Preset Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        repeat(3) { i ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(if (i == 0) accentMockColor else surfaceMockColor)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(config.labelRes()),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
