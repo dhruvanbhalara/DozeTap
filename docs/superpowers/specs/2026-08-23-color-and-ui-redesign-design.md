@@ -1,13 +1,15 @@
-# Design Spec: Color System & UI Visual Overhaul for DozeTap
+# Design Spec: Color System, UI, Widget & Tile Visual Overhaul for DozeTap
 
 ## 1. Overview & Goals
-This document specifies the refined color architecture, surface elevation system, component micro-interactions, and visual design patterns for **DozeTap** (Android Screen Timeout & Keep-Awake Utility).
+This document specifies the refined color architecture, surface elevation system, component micro-interactions, App Widget, and Quick Settings Tile visual designs for **DozeTap** (Android Screen Timeout & Keep-Awake Utility).
 
 ### Primary Goals:
 - **Refined Emerald Aurora Palette**: Deepen perceived lightness ramps across Light, Dark (Obsidian Slate-Teal), and AMOLED (Pitch Black #000000) modes.
 - **Strict Semantic Color System**: Distinct functional color semantics for Standard Active Timeout, Indefinite Keep-Screen-On (Infinity), Warning/Permission Missing, Destructive/Error, and Info/Neutral status.
 - **Elevated Visual Hierarchy & Depth**: 5-tier surface containers, subtle border outlines, ambient dual-layer aura breathing glows, and neo-glassmorphic accents.
 - **Tactile Micro-Interactions**: Spring physics (`DampingRatioMediumBouncy`) on chips/buttons, haptic ticks, and smooth 300ms interpolated theme switches.
+- **Glance App Widget Visual Overhaul**: Native vector iconography (replacing emojis), responsive emerald/cyan tonal styling matching M3 GlanceTheme, and high-contrast AMOLED surface support across 1x1, 2x1, 4x1, and 4x4 sizes.
+- **Quick Settings Tile Canvas Polish**: Pixel-perfect anti-aliased circular text badge rendering with high-DPI font metric centering, dynamic infinity (`∞`) wake-lock iconography, and clear active/inactive state handling.
 - **Accessibility & Contrast**: 100% WCAG 2.1 AA (and AAA where applicable) contrast compliance across all text and icon pairs in all themes.
 
 ---
@@ -105,27 +107,60 @@ This document specifies the refined color architecture, surface elevation system
 
 ---
 
-## 4. Animation, Motion & Transitions
+## 4. App Widget & Quick Settings Tile Visual Polish
 
-### 4.1 Theme Transition Interpolation
-- `Theme.kt` applies `animateColorAsState` across all 25+ color tokens with `tween(durationMillis = 300, easing = FastOutSlowInEasing)` to prevent abrupt color jumps when switching themes.
+### 4.1 Glance AppWidget (`DozeTapGlanceWidget.kt`)
 
-### 4.2 Screen Transitions (`NavHost`)
-- Navigation between `Home` and `Settings`:
-  - Enter: `slideInVertically(initialOffsetY = { 80 }) + fadeIn(tween(300))`
-  - Exit: `slideOutVertically(targetOffsetY = { -40 }) + fadeOut(tween(250))`
-  - Pop Enter / Exit: Mirroring fluid reverse transitions.
+#### 1. Visual Style & Palette Integration
+- **M3 Dynamic & Emerald Tonal Surfaces**:
+  - High-contrast container backgrounds (`GlanceTheme.colors.widgetBackground` / `primaryContainer` / `surfaceVariant`).
+  - Distinct active preset highlighting: Active preset pill gets `primary` fill + `onPrimary` text, while inactive presets get clean `surfaceVariant` with readable `onSurfaceVariant` (WCAG AA compliant).
+- **Native Vector Glyphs (Replacing Emojis)**:
+  - Replace raw text emojis ("⏱", "🔄", "☕") with native Android drawable resources / vector icons (`R.drawable.ic_timer`, `R.drawable.ic_sync`, `R.drawable.ic_keep_awake` or crisp Material vector drawables) via Glance `Image(provider = ImageProvider(resId))`.
+- **Responsive Layout Sizes**:
+  - **1x1 (Small Square - 100x80dp)**: Large bold timeout label + crisp timer icon badge in `primaryContainer` with 24dp rounded corners.
+  - **2x1 (Medium Rect - 180x80dp)**: Horizontal card with "Screen Timeout" caption, prominent status text, and circular quick-cycle action button.
+  - **4x1 (Large Rect - 260x80dp)**: Multi-preset quick-select bar (15s, 1m, 5m, 10m) + dedicated keep-awake toggle button with cyan accent when active.
+  - **4x4 (Extra Large Grid - 240x200dp)**: Complete grid of all available timeout presets with app header and active state indicator.
+
+### 4.2 Quick Settings Tile Canvas Polish (`DozeTapTileService.kt`)
+
+#### 1. Pixel-Perfect Anti-Aliased Icon Drawing
+- **Canvas Rendering Engine**:
+  - Density-aware circular badge with calibrated stroke width (`2.5f * density`).
+  - High-precision font vertical metric centering using `(fontMetrics.descent + fontMetrics.ascent) / 2f`.
+  - Typeface: Bold condensed system font with anti-aliasing and subpixel text positioning.
+- **Infinity (`∞`) & Special Wake-Lock Treatment**:
+  - When in "Keep Screen On" / "Never" mode, renders a clean, bold mathematical infinity glyph (`∞`) with balanced horizontal centering and slightly thicker stroke to indicate active indefinite wake-lock.
+- **Tile Subtitle & State Synchronization**:
+  - `tile.state = Tile.STATE_ACTIVE` when screen timeout is managed.
+  - Subtitle updates dynamically on API 29+ (Android 10+) showing active duration (e.g. "1 min", "5 mins", "Indefinite").
 
 ---
 
-## 5. Testing & Verification Plan
+## 5. Animation, Motion & Transitions
+
+### 5.1 Theme Transition Interpolation
+- `Theme.kt` applies `animateColorAsState` across all 25+ color tokens with `tween(durationMillis = 300, easing = FastOutSlowInEasing)` to prevent abrupt color jumps when switching themes.
+
+### 5.2 Screen Transitions (`NavHost`)
+- Navigation between `Home` and `Settings`:
+  - Enter: `slideInVertically(initialOffsetY = { 80 }) + fadeIn(tween(300))`
+  - Exit: `slideOutVertically(targetOffsetY = { -40 }) + fadeOut(tween(250))`
+  - Pop Enter / Exit: Fluid mirror reverse transitions.
+
+---
+
+## 6. Testing & Verification Plan
 
 1. **Unit & Palette Tests**:
    - Verify all color tokens compile cleanly and have correct hex values.
    - Test `DozeTapSemanticColors` mapping for Light, Dark, and AMOLED modes.
-2. **UI & Screenshot Verification**:
+2. **UI, Widget & Tile Verification**:
    - Verify `HomeScreen` renders correctly in Light, Dark, and AMOLED themes.
    - Verify `SettingsScreen` grouped cards and theme bottom sheet render correctly.
+   - Verify `DozeTapGlanceWidget` renders crisp layouts in 1x1, 2x1, 4x1, and 4x4 sizes.
+   - Verify `createTileTextIcon` generates crisp, anti-aliased bitmaps for all presets including "15s", "1m", "5m", "10m", "30m", and "∞".
    - Verify WCAG AA contrast (≥ 4.5:1 for body text, ≥ 3.0:1 for large text and UI controls).
 3. **Build & Instrumentation Tests**:
    - Run `./gradlew assembleDebug` and `./gradlew test` to ensure 0 build or test regressions.
