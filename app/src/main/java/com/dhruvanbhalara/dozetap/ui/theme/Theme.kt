@@ -299,7 +299,8 @@ fun DozeTapTheme(
 
     val semanticColors = when (darkThemeConfig) {
         DarkThemeConfig.LIGHT -> LightSemanticColors
-        DarkThemeConfig.DARK, DarkThemeConfig.AMOLED -> DarkSemanticColors
+        DarkThemeConfig.DARK -> DarkSemanticColors
+        DarkThemeConfig.AMOLED -> AmoledSemanticColors
         DarkThemeConfig.FOLLOW_SYSTEM -> if (isSystemDark) DarkSemanticColors else LightSemanticColors
     }
 

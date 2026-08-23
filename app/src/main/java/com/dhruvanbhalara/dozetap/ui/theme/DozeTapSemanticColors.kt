@@ -58,6 +58,22 @@ val DarkSemanticColors = DozeTapSemanticColors(
     activeKeepScreenOnContainer = DarkTertiaryContainer
 )
 
+/** AMOLED theme semantic colors instance. */
+val AmoledSemanticColors = DozeTapSemanticColors(
+    success = DarkSuccess,
+    onSuccess = DarkOnSuccess,
+    successContainer = DarkSuccessContainer,
+    warning = DarkWarning,
+    onWarning = DarkOnWarning,
+    warningContainer = DarkWarningContainer,
+    info = DarkInfo,
+    onInfo = DarkOnInfo,
+    infoContainer = DarkInfoContainer,
+    activeKeepScreenOn = DarkTertiary,
+    onActiveKeepScreenOn = DarkOnTertiary,
+    activeKeepScreenOnContainer = DarkTertiaryContainer
+)
+
 /** CompositionLocal key for accessing [DozeTapSemanticColors] throughout the UI hierarchy. */
 val LocalDozeTapSemanticColors: ProvidableCompositionLocal<DozeTapSemanticColors> =
     staticCompositionLocalOf { LightSemanticColors }

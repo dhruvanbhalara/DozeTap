@@ -39,17 +39,17 @@ val LightSecondaryContainer = Color(0xFFE6F4EA)
 /** Deep emerald text and icon color displayed on top of [LightSecondaryContainer]. */
 val LightOnSecondaryContainer = Color(0xFF046C4E)
 
-/** Deep cyan teal tertiary color for status highlights and keep-awake banners in Light mode. */
-val LightTertiary = Color(0xFF0D9488)
+/** Deep cyan tertiary color for status highlights and keep-awake banners in Light mode. */
+val LightTertiary = Color(0xFF0284C7)
 
 /** Text and icon color displayed on top of [LightTertiary]. */
 val LightOnTertiary = Color(0xFFFFFFFF)
 
 /** Soft cyan container background in Light mode. */
-val LightTertiaryContainer = Color(0xFFCCFBF1)
+val LightTertiaryContainer = Color(0xFFE0F2FE)
 
 /** Text and icon color displayed on top of [LightTertiaryContainer]. */
-val LightOnTertiaryContainer = Color(0xFF134E4A)
+val LightOnTertiaryContainer = Color(0xFF075985)
 
 /** Crisp cool slate background color for Light mode root window. */
 val LightBackground = Color(0xFFF8FAFC)
@@ -128,7 +128,7 @@ val DarkOnBackground = Color(0xFFF0FDF4)
 val DarkPrimary = Color(0xFF34D399)
 
 /** Dark obsidian green text color displayed on top of [DarkPrimary]. */
-val DarkOnPrimary = Color(0xFF062016)
+val DarkOnPrimary = Color(0xFF022C22)
 
 /** Deep forest teal container background for Dark mode active states. */
 val DarkPrimaryContainer = Color(0xFF064E3B)
@@ -140,28 +140,28 @@ val DarkOnPrimaryContainer = Color(0xFFD1FAE5)
 val DarkInversePrimary = Color(0xFF059669)
 
 /** Emerald teal secondary color for secondary action highlights in Dark mode. */
-val DarkSecondary = Color(0xFF10B981)
+val DarkSecondary = Color(0xFF2DD4BF)
 
 /** Deep teal text color displayed on top of [DarkSecondary]. */
 val DarkOnSecondary = Color(0xFF022C22)
 
 /** Deep emerald secondary container fill in Dark mode. */
-val DarkSecondaryContainer = Color(0xFF0E4D3A)
+val DarkSecondaryContainer = Color(0xFF134E4A)
 
 /** High-contrast mint text displayed on top of [DarkSecondaryContainer]. */
-val DarkOnSecondaryContainer = Color(0xFFE6F4EA)
+val DarkOnSecondaryContainer = Color(0xFFCCFBF1)
 
-/** Soft neon cyan-jade tertiary color for active keep-awake highlights in Dark mode. */
-val DarkTertiary = Color(0xFF6EE7B7)
+/** Soft neon cyan tertiary color for active keep-awake highlights in Dark mode. */
+val DarkTertiary = Color(0xFF38BDF8)
 
 /** Deep teal text color displayed on top of [DarkTertiary]. */
-val DarkOnTertiary = Color(0xFF022C22)
+val DarkOnTertiary = Color(0xFF07364B)
 
 /** Dark cyan container fill in Dark mode. */
-val DarkTertiaryContainer = Color(0xFF134E4A)
+val DarkTertiaryContainer = Color(0xFF075985)
 
 /** Light cyan text displayed on top of [DarkTertiaryContainer]. */
-val DarkOnTertiaryContainer = Color(0xFFCCFBF1)
+val DarkOnTertiaryContainer = Color(0xFFE0F2FE)
 
 /** Base slate teal surface in Dark mode. */
 val DarkSurface = Color(0xFF142420)
@@ -228,28 +228,28 @@ val DarkOnErrorContainer = Color(0xFFFEE2E2)
 val AmoledBackground = Color(0xFF000000)
 
 /** Near-black dark emerald surface for cards in AMOLED mode. */
-val AmoledSurface = Color(0xFF101E1A)
+val AmoledSurface = Color(0xFF0E1714)
 
 /** Dimmed surface background in AMOLED mode. */
-val AmoledSurfaceDim = Color(0xFF091210)
+val AmoledSurfaceDim = Color(0xFF070D0B)
 
 /** Slightly brighter surface in AMOLED mode. */
-val AmoledSurfaceBright = Color(0xFF182B25)
+val AmoledSurfaceBright = Color(0xFF162420)
 
 /** Lowest elevation container fill in AMOLED mode (Pure Pitch Black). */
 val AmoledSurfaceContainerLowest = Color(0xFF000000)
 
 /** Low elevation container fill in AMOLED mode. */
-val AmoledSurfaceContainerLow = Color(0xFF091210)
+val AmoledSurfaceContainerLow = Color(0xFF070D0B)
 
 /** Card container fill in AMOLED mode (Near-black Emerald - 2-tone card on #000000 black). */
-val AmoledSurfaceContainer = Color(0xFF101E1A)
+val AmoledSurfaceContainer = Color(0xFF0E1714)
 
 /** High elevation container fill for dialogs and bottom sheets in AMOLED mode. */
-val AmoledSurfaceContainerHigh = Color(0xFF182B25)
+val AmoledSurfaceContainerHigh = Color(0xFF162420)
 
 /** Highest elevation container fill in AMOLED mode. */
-val AmoledSurfaceContainerHighest = Color(0xFF213831)
+val AmoledSurfaceContainerHighest = Color(0xFF1E312B)
 
 /** Search input surface in AMOLED mode. */
 val AmoledSurfaceVariant = Color(0xFF142420)
