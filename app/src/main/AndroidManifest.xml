@@ -38,6 +38,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Quick Settings Tile Preset Picker Dialog Activity -->
+        <activity
+            android:name=".ui.screens.tile.TilePresetDialogActivity"
+            android:exported="true"
+            android:theme="@style/Theme.DozeTap.Dialog"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:finishOnCloseSystemDialogs="true"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
+
         <!-- Quick Settings Tile -->
         <service
             android:name=".service.DozeTapTileService"
