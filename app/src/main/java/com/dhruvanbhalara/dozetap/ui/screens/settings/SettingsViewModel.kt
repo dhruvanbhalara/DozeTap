@@ -116,6 +116,7 @@ class SettingsViewModel @Inject constructor(
     fun setShowTextLabelsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setShowTextLabelsEnabled(enabled)
+            platformSystemManager.requestTileStateUpdate()
         }
     }
 
