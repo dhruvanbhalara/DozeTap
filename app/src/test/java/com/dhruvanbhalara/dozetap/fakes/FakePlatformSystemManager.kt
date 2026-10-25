@@ -10,6 +10,7 @@ class FakePlatformSystemManager : PlatformSystemManager {
     var isAddTileCalled = false
     var isAddWidgetCalled = false
     var refreshWidgetsCount = 0
+    var requestTileStateUpdateCount = 0
 
     override fun requestAddTileNative(): Boolean {
         isAddTileCalled = true
@@ -26,7 +27,7 @@ class FakePlatformSystemManager : PlatformSystemManager {
     }
 
     override fun requestTileStateUpdate() {
-        // no-op for tests
+        requestTileStateUpdateCount++
     }
 
     override suspend fun refreshWidgets() {
