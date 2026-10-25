@@ -57,6 +57,7 @@ import com.dhruvanbhalara.dozetap.domain.usecase.CycleTimeoutUseCase
 import com.dhruvanbhalara.dozetap.domain.usecase.GetScreenTimeoutUseCase
 import com.dhruvanbhalara.dozetap.domain.usecase.SetScreenTimeoutUseCase
 import com.dhruvanbhalara.dozetap.domain.usecase.ToggleKeepScreenOnUseCase
+import com.dhruvanbhalara.dozetap.util.HapticFeedbackUtil
 
 val CurrentMsKey = intPreferencesKey("current_ms")
 val CurrentLabelKey = stringPreferencesKey("current_label")
@@ -100,9 +101,22 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
             DozeTapWidgetEntryPoint::class.java
         )
         val currentTimeout = entryPoint.getScreenTimeoutUseCase().invoke()
+        val localizedLabel: String = when {
+            currentTimeout.milliseconds == Int.MAX_VALUE -> context.getString(R.string.timeout_never_short)
+            currentTimeout.milliseconds < 60_000 -> context.getString(
+                R.string.timeout_seconds_short, currentTimeout.milliseconds / 1000
+            )
+            currentTimeout.milliseconds < 3_600_000 -> context.getString(
+                R.string.timeout_minutes_short, currentTimeout.milliseconds / 60_000
+            )
+            else -> context.getString(
+                R.string.timeout_hours_short, currentTimeout.milliseconds / 3_600_000
+            )
+        }
 
         provideContent {
-            val currentLabel = currentState(CurrentLabelKey) ?: currentTimeout.shortLabel
+            val state = currentState<androidx.datastore.preferences.core.Preferences>()
+            val currentLabel = state[CurrentLabelKey] ?: localizedLabel
             val size = LocalSize.current
 
             GlanceTheme {
@@ -230,7 +244,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                                 .fillMaxHeight()
                                 .padding(horizontal = 3.dp)
                                 .background(containerBg)
-                                .cornerRadius(14.dp)
+                                .cornerRadius(16.dp)
                                 .clickable(
                                     actionRunCallback<SetPresetActionCallback>(
                                         actionParametersOf(TargetMsKeyParam to option.milliseconds)
@@ -262,7 +276,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(GlanceTheme.colors.primaryContainer)
-                .cornerRadius(24.dp)
+                .cornerRadius(28.dp)
                 .clickable(actionRunCallback<CycleTimeoutActionCallback>())
                 .padding(8.dp),
             contentAlignment = Alignment.Center
@@ -297,7 +311,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
         Row(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(GlanceTheme.colors.secondaryContainer)
+                .background(GlanceTheme.colors.widgetBackground)
                 .cornerRadius(24.dp)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -311,7 +325,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     text = ctx.getString(R.string.glance_timeout_label),
                     style = TextStyle(
                         fontSize = 12.sp,
-                        color = GlanceTheme.colors.onSecondaryContainer
+                        color = GlanceTheme.colors.onSurfaceVariant
                     )
                 )
                 Text(
@@ -319,7 +333,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     style = TextStyle(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onSecondaryContainer
+                        color = GlanceTheme.colors.onSurface
                     )
                 )
             }
@@ -349,7 +363,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .size(40.dp)
-                    .background(GlanceTheme.colors.onSecondaryContainer)
+                    .background(GlanceTheme.colors.primaryContainer)
                     .cornerRadius(20.dp)
                     .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
                 contentAlignment = Alignment.Center
@@ -357,7 +371,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                 Image(
                     provider = ImageProvider(R.drawable.ic_sync),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.secondaryContainer),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
                     modifier = GlanceModifier.size(20.dp)
                 )
             }
@@ -415,8 +429,8 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
             Spacer(modifier = GlanceModifier.width(4.dp))
 
             val isKeepAwakeActive = currentLabel == "Never" || currentLabel.lowercase().contains("awake")
-            val toggleBg = if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.secondaryContainer
-            val iconTint = if (isKeepAwakeActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSecondaryContainer
+            val toggleBg = if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
+            val iconTint = if (isKeepAwakeActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSurfaceVariant
 
             Box(
                 modifier = GlanceModifier
@@ -445,12 +459,14 @@ class CycleTimeoutActionCallback : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
+        val appContext = context.applicationContext
+        HapticFeedbackUtil.performHapticClick(appContext)
         val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
+            appContext,
             DozeTapWidgetEntryPoint::class.java
         )
         entryPoint.cycleTimeoutUseCase().cycleToNext()
-        refreshDozeTapWidgets(context)
+        refreshDozeTapWidgets(appContext)
     }
 }
 
@@ -462,13 +478,15 @@ class SetPresetActionCallback : ActionCallback {
         parameters: ActionParameters
     ) {
         val targetMs = parameters[TargetMsKeyParam] ?: return
+        val appContext = context.applicationContext
+        HapticFeedbackUtil.performHapticClick(appContext)
         val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
+            appContext,
             DozeTapWidgetEntryPoint::class.java
         )
         val option = TimeoutOption.fromMilliseconds(targetMs)
         entryPoint.setScreenTimeoutUseCase().invoke(option)
-        refreshDozeTapWidgets(context)
+        refreshDozeTapWidgets(appContext)
     }
 }
 
@@ -479,12 +497,14 @@ class ToggleKeepAwakeActionCallback : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
+        val appContext = context.applicationContext
+        HapticFeedbackUtil.performHapticClick(appContext)
         val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
+            appContext,
             DozeTapWidgetEntryPoint::class.java
         )
         entryPoint.toggleKeepScreenOnUseCase().invoke()
-        refreshDozeTapWidgets(context)
+        refreshDozeTapWidgets(appContext)
     }
 }
 
@@ -499,39 +519,43 @@ class DozeTapWidgetReceiver : GlanceAppWidgetReceiver() {
  * @param context Application context.
  */
 suspend fun refreshDozeTapWidgets(context: Context) {
+    val appContext = context.applicationContext
     val entryPoint = EntryPointAccessors.fromApplication(
-        context.applicationContext,
+        appContext,
         DozeTapWidgetEntryPoint::class.java
     )
     val current = entryPoint.getScreenTimeoutUseCase().invoke()
 
     // Build a localized label for the current timeout using context strings
     val localizedLabel: String = when {
-        current.milliseconds == Int.MAX_VALUE -> context.getString(R.string.timeout_never_short)
-        current.milliseconds < 60_000 -> context.getString(
+        current.milliseconds == Int.MAX_VALUE -> appContext.getString(R.string.timeout_never_short)
+        current.milliseconds < 60_000 -> appContext.getString(
             R.string.timeout_seconds_short, current.milliseconds / 1000
         )
-        current.milliseconds < 3_600_000 -> context.getString(
+        current.milliseconds < 3_600_000 -> appContext.getString(
             R.string.timeout_minutes_short, current.milliseconds / 60_000
         )
-        else -> context.getString(
+        else -> appContext.getString(
             R.string.timeout_hours_short, current.milliseconds / 3_600_000
         )
     }
 
     val widget = DozeTapGlanceWidget()
-    val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(DozeTapGlanceWidget::class.java)
+    try {
+        val glanceManager = GlanceAppWidgetManager(appContext)
+        val glanceIds = glanceManager.getGlanceIds(DozeTapGlanceWidget::class.java)
 
-    glanceIds.forEach { id ->
-        updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
-            prefs.toMutablePreferences().apply {
-                this[CurrentMsKey] = current.milliseconds
-                this[CurrentLabelKey] = localizedLabel
+        glanceIds.forEach { id ->
+            updateAppWidgetState(appContext, PreferencesGlanceStateDefinition, id) { prefs ->
+                prefs.toMutablePreferences().apply {
+                    this[CurrentMsKey] = current.milliseconds
+                    this[CurrentLabelKey] = localizedLabel
+                }
             }
+            widget.update(appContext, id)
         }
-        widget.update(context, id)
-    }
+    } catch (_: Exception) {}
 
-    com.dhruvanbhalara.dozetap.service.requestDozeTapTileUpdate(context)
+    com.dhruvanbhalara.dozetap.service.requestDozeTapTileUpdate(appContext)
 }
 

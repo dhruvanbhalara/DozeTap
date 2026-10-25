@@ -13,13 +13,17 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.collection.LruCache
+import com.dhruvanbhalara.dozetap.R
+import com.dhruvanbhalara.dozetap.domain.repository.IPreferencesRepository
 import com.dhruvanbhalara.dozetap.domain.usecase.CycleTimeoutUseCase
 import com.dhruvanbhalara.dozetap.domain.usecase.GetScreenTimeoutUseCase
+import com.dhruvanbhalara.dozetap.util.HapticFeedbackUtil
 import com.dhruvanbhalara.dozetap.widget.refreshDozeTapWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 import dagger.hilt.android.AndroidEntryPoint
@@ -37,6 +41,9 @@ class DozeTapTileService : TileService() {
     @Inject
     lateinit var getScreenTimeoutUseCase: GetScreenTimeoutUseCase
 
+    @Inject
+    lateinit var preferencesRepository: IPreferencesRepository
+
     private var serviceScope: CoroutineScope? = null
 
     override fun onCreate() {
@@ -46,12 +53,17 @@ class DozeTapTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
-        updateTileState()
+        serviceScope?.launch {
+            updateTileState()
+        }
     }
 
     override fun onClick() {
         super.onClick()
         serviceScope?.launch {
+            if (preferencesRepository.isVibrateOnChangeEnabled().first()) {
+                HapticFeedbackUtil.performHapticClick(applicationContext)
+            }
             cycleTimeoutUseCase.cycleToNext()
             updateTileState()
             refreshDozeTapWidgets(applicationContext)
@@ -64,14 +76,20 @@ class DozeTapTileService : TileService() {
         super.onDestroy()
     }
 
-    private fun updateTileState() {
+    private suspend fun updateTileState() {
         val tile = qsTile ?: return
         val current = getScreenTimeoutUseCase()
+        val showLabels = preferencesRepository.isShowTextLabelsEnabled().first()
 
-        tile.label = "DozeTap"
+        tile.label = getString(R.string.app_name)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = current.displayLabel
+            tile.subtitle = if (showLabels) current.displayLabel else null
+            tile.contentDescription = "${getString(R.string.app_name)}: ${current.displayLabel}"
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            tile.stateDescription = current.displayLabel
         }
 
         tile.state = Tile.STATE_ACTIVE
