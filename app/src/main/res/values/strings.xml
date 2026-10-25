@@ -102,6 +102,8 @@
     <string name="tiles_vibrate_title">Vibrate on change</string>
     <string name="tiles_vibrate_sub">Haptic feedback when tile state updates</string>
     <string name="tiles_btn_add_tile">Add Quick Settings Tile</string>
+    <string name="tile_preset_dialog_title">Select Screen Timeout</string>
+    <string name="tile_preset_dialog_open_app">Open App</string>
 
     <!-- WidgetsScreen -->
     <string name="widgets_title">Widgets</string>

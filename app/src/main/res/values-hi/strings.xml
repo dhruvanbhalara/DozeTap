@@ -103,6 +103,8 @@
     <string name="tiles_vibrate_title">बदलाव पर कंपन</string>
     <string name="tiles_vibrate_sub">टाइल स्थिति अपडेट होने पर हैप्टिक फीडबैक</string>
     <string name="tiles_btn_add_tile">Quick Settings टाइल जोड़ें</string>
+    <string name="tile_preset_dialog_title">स्क्रीन टाइमआउट चुनें</string>
+    <string name="tile_preset_dialog_open_app">ऐप खोलें</string>
 
     <!-- WidgetsScreen -->
     <string name="widgets_title">विजेट</string>
