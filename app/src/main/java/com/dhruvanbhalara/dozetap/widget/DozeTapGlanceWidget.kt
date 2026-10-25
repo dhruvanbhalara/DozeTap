@@ -83,10 +83,10 @@ interface DozeTapWidgetEntryPoint {
 class DozeTapGlanceWidget : GlanceAppWidget() {
 
     companion object {
-        private val SMALL_SQUARE = DpSize(100.dp, 80.dp)
-        private val MEDIUM_RECT = DpSize(180.dp, 80.dp)
-        private val LARGE_RECT = DpSize(260.dp, 80.dp)
-        private val EXTRA_LARGE_SQUARE = DpSize(240.dp, 200.dp)
+        private val SMALL_SQUARE = DpSize(60.dp, 60.dp)
+        private val MEDIUM_RECT = DpSize(140.dp, 60.dp)
+        private val LARGE_RECT = DpSize(240.dp, 60.dp)
+        private val EXTRA_LARGE_SQUARE = DpSize(200.dp, 160.dp)
     }
 
     override val sizeMode = SizeMode.Responsive(
@@ -148,30 +148,58 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val ctx = LocalContext.current
             val isKeepAwakeActive = currentLabel == "Never" || currentLabel.lowercase().contains("awake")
 
-            // Header status section with title and quick actions
+            // Top Hero Status Card matching in-app HeroStatusCard
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 8.dp),
+                    .background(GlanceTheme.colors.surfaceVariant)
+                    .cornerRadius(20.dp)
+                    .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = GlanceModifier.defaultWeight()) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(46.dp)
+                        .background(if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.primaryContainer)
+                        .cornerRadius(23.dp)
+                        .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        provider = ImageProvider(if (isKeepAwakeActive) R.drawable.ic_keep_awake else R.drawable.ic_timer),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(
+                            if (isKeepAwakeActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onPrimaryContainer
+                        ),
+                        modifier = GlanceModifier.size(24.dp)
+                    )
+                }
+
+                Spacer(modifier = GlanceModifier.width(12.dp))
+
+                Column(
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = ctx.getString(R.string.glance_app_name),
+                        text = "CURRENT TIMEOUT",
                         style = TextStyle(
-                            fontSize = 13.sp,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
                             color = GlanceTheme.colors.onSurfaceVariant
                         )
                     )
+                    Spacer(modifier = GlanceModifier.height(2.dp))
                     Text(
                         text = currentLabel,
                         style = TextStyle(
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = GlanceTheme.colors.primary
+                            color = GlanceTheme.colors.onSurface
                         )
                     )
                 }
@@ -180,7 +208,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                 Box(
                     modifier = GlanceModifier
                         .size(38.dp)
-                        .background(if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant)
+                        .background(if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.widgetBackground)
                         .cornerRadius(19.dp)
                         .clickable(actionRunCallback<ToggleKeepAwakeActionCallback>()),
                     contentAlignment = Alignment.Center
@@ -195,13 +223,13 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     )
                 }
 
-                Spacer(modifier = GlanceModifier.width(8.dp))
+                Spacer(modifier = GlanceModifier.width(6.dp))
 
                 // Quick cycle button
                 Box(
                     modifier = GlanceModifier
                         .size(38.dp)
-                        .background(GlanceTheme.colors.primaryContainer)
+                        .background(GlanceTheme.colors.widgetBackground)
                         .cornerRadius(19.dp)
                         .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
                     contentAlignment = Alignment.Center
@@ -209,11 +237,24 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     Image(
                         provider = ImageProvider(R.drawable.ic_sync),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
+                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
                         modifier = GlanceModifier.size(20.dp)
                     )
                 }
             }
+
+            Spacer(modifier = GlanceModifier.height(10.dp))
+
+            // Presets section title
+            Text(
+                text = "QUICK PRESETS",
+                style = TextStyle(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GlanceTheme.colors.primary
+                ),
+                modifier = GlanceModifier.padding(start = 4.dp, bottom = 4.dp)
+            )
 
             val allOptions = TimeoutOption.DEFAULT_PRESETS
             val rows = allOptions.chunked(4)
@@ -270,34 +311,50 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
     @Composable
     private fun SmallWidgetLayout(currentLabel: String) {
         val isInfinity = currentLabel.equals("Never", ignoreCase = true) || currentLabel.lowercase().contains("awake")
-        val iconRes = if (isInfinity) R.drawable.ic_infinity else R.drawable.ic_timer
+        val iconRes = if (isInfinity) R.drawable.ic_keep_awake else R.drawable.ic_timer
 
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(GlanceTheme.colors.primaryContainer)
-                .cornerRadius(28.dp)
+                .background(GlanceTheme.colors.widgetBackground)
+                .cornerRadius(24.dp)
                 .clickable(actionRunCallback<CycleTimeoutActionCallback>())
-                .padding(8.dp),
+                .padding(6.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(
-                    provider = ImageProvider(iconRes),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
-                    modifier = GlanceModifier.size(22.dp)
-                )
-                Spacer(modifier = GlanceModifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        provider = ImageProvider(iconRes),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(
+                            if (isInfinity) GlanceTheme.colors.primary else GlanceTheme.colors.onSurfaceVariant
+                        ),
+                        modifier = GlanceModifier.size(13.dp)
+                    )
+                    Spacer(modifier = GlanceModifier.width(4.dp))
+                    Text(
+                        text = "TIMEOUT",
+                        style = TextStyle(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GlanceTheme.colors.onSurfaceVariant
+                        )
+                    )
+                }
+                Spacer(modifier = GlanceModifier.height(2.dp))
                 Text(
                     text = currentLabel,
                     style = TextStyle(
-                        fontSize = 20.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onPrimaryContainer
+                        color = if (isInfinity) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface
                     )
                 )
             }
@@ -316,18 +373,42 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Leading hero circular badge matching in-app HeroStatusCard
+            Box(
+                modifier = GlanceModifier
+                    .size(46.dp)
+                    .background(if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.primaryContainer)
+                    .cornerRadius(23.dp)
+                    .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    provider = ImageProvider(if (isKeepAwakeActive) R.drawable.ic_keep_awake else R.drawable.ic_timer),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(
+                        if (isKeepAwakeActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onPrimaryContainer
+                    ),
+                    modifier = GlanceModifier.size(24.dp)
+                )
+            }
+
+            Spacer(modifier = GlanceModifier.width(12.dp))
+
             Column(
-                modifier = GlanceModifier.defaultWeight(),
+                modifier = GlanceModifier
+                    .defaultWeight()
+                    .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val ctx = LocalContext.current
                 Text(
-                    text = ctx.getString(R.string.glance_timeout_label),
+                    text = "CURRENT TIMEOUT",
                     style = TextStyle(
-                        fontSize = 12.sp,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
                         color = GlanceTheme.colors.onSurfaceVariant
                     )
                 )
+                Spacer(modifier = GlanceModifier.height(2.dp))
                 Text(
                     text = currentLabel,
                     style = TextStyle(
@@ -363,7 +444,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .size(40.dp)
-                    .background(GlanceTheme.colors.primaryContainer)
+                    .background(GlanceTheme.colors.surfaceVariant)
                     .cornerRadius(20.dp)
                     .clickable(actionRunCallback<CycleTimeoutActionCallback>()),
                 contentAlignment = Alignment.Center
@@ -371,7 +452,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                 Image(
                     provider = ImageProvider(R.drawable.ic_sync),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
                     modifier = GlanceModifier.size(20.dp)
                 )
             }
@@ -380,15 +461,75 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
 
     @Composable
     private fun LargeWidgetLayout(currentLabel: String) {
+        val isKeepAwakeActive = currentLabel == "Never" || currentLabel.lowercase().contains("awake")
+
         Row(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(GlanceTheme.colors.widgetBackground)
                 .cornerRadius(24.dp)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            // Left hero status section
+            Row(
+                modifier = GlanceModifier
+                    .clickable(actionRunCallback<CycleTimeoutActionCallback>())
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(38.dp)
+                        .background(if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.primaryContainer)
+                        .cornerRadius(19.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        provider = ImageProvider(if (isKeepAwakeActive) R.drawable.ic_keep_awake else R.drawable.ic_timer),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(
+                            if (isKeepAwakeActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onPrimaryContainer
+                        ),
+                        modifier = GlanceModifier.size(20.dp)
+                    )
+                }
+
+                Spacer(modifier = GlanceModifier.width(8.dp))
+
+                Column(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "TIMEOUT",
+                        style = TextStyle(
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GlanceTheme.colors.onSurfaceVariant
+                        )
+                    )
+                    Text(
+                        text = currentLabel,
+                        style = TextStyle(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GlanceTheme.colors.onSurface
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = GlanceModifier.width(8.dp))
+
+            // Subtle divider
+            Spacer(
+                modifier = GlanceModifier
+                    .width(1.dp)
+                    .height(32.dp)
+                    .background(GlanceTheme.colors.surfaceVariant)
+            )
+
+            Spacer(modifier = GlanceModifier.width(6.dp))
+
+            // Right presets strip
             val presets = listOf(
                 TimeoutOption.FIFTEEN_SEC,
                 TimeoutOption.ONE_MIN,
@@ -405,9 +546,9 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     modifier = GlanceModifier
                         .defaultWeight()
                         .fillMaxHeight()
-                        .padding(horizontal = 3.dp)
+                        .padding(horizontal = 2.dp)
                         .background(bg)
-                        .cornerRadius(16.dp)
+                        .cornerRadius(14.dp)
                         .clickable(
                             actionRunCallback<SetPresetActionCallback>(
                                 actionParametersOf(TargetMsKeyParam to option.milliseconds)
@@ -418,7 +559,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     Text(
                         text = option.shortLabel,
                         style = TextStyle(
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                             color = textColor
                         )
@@ -426,18 +567,17 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                 }
             }
 
-            Spacer(modifier = GlanceModifier.width(4.dp))
+            Spacer(modifier = GlanceModifier.width(2.dp))
 
-            val isKeepAwakeActive = currentLabel == "Never" || currentLabel.lowercase().contains("awake")
-            val toggleBg = if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
+            // Keep Awake toggle button
+            val keepAwakeBg = if (isKeepAwakeActive) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
             val iconTint = if (isKeepAwakeActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSurfaceVariant
 
             Box(
                 modifier = GlanceModifier
-                    .width(44.dp)
-                    .fillMaxHeight()
-                    .background(toggleBg)
-                    .cornerRadius(16.dp)
+                    .size(36.dp)
+                    .background(keepAwakeBg)
+                    .cornerRadius(18.dp)
                     .clickable(actionRunCallback<ToggleKeepAwakeActionCallback>()),
                 contentAlignment = Alignment.Center
             ) {
@@ -445,7 +585,7 @@ class DozeTapGlanceWidget : GlanceAppWidget() {
                     provider = ImageProvider(R.drawable.ic_keep_awake),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(iconTint),
-                    modifier = GlanceModifier.size(22.dp)
+                    modifier = GlanceModifier.size(18.dp)
                 )
             }
         }
