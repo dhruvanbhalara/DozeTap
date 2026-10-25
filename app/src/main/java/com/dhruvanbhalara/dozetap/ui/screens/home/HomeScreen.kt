@@ -1,11 +1,20 @@
 package com.dhruvanbhalara.dozetap.ui.screens.home
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -273,6 +282,26 @@ private fun HeroStatusCard(
     uiState: HomeUiState,
     modifier: Modifier = Modifier
 ) {
+    val iconContainerColor by animateColorAsState(
+        targetValue = if (uiState.isKeepScreenOnActive) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.primaryContainer
+        },
+        animationSpec = spring(),
+        label = "hero_icon_bg"
+    )
+
+    val iconColor by animateColorAsState(
+        targetValue = if (uiState.isKeepScreenOnActive) {
+            MaterialTheme.colorScheme.onTertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        },
+        animationSpec = spring(),
+        label = "hero_icon_color"
+    )
+
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -288,25 +317,35 @@ private fun HeroStatusCard(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(iconContainerColor),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = if (uiState.isKeepScreenOnActive) {
-                        Icons.Rounded.WbSunny
-                    } else {
-                        Icons.Rounded.Schedule
+                AnimatedContent(
+                    targetState = uiState.isKeepScreenOnActive,
+                    transitionSpec = {
+                        (fadeIn() + scaleIn()).togetherWith(fadeOut() + scaleOut())
                     },
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp)
-                )
+                    label = "hero_icon_anim"
+                ) { isKeepAwake ->
+                    Icon(
+                        imageVector = if (isKeepAwake) {
+                            Icons.Rounded.WbSunny
+                        } else {
+                            Icons.Rounded.Schedule
+                        },
+                        contentDescription = null,
+                        tint = iconColor,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .animateContentSize()
             ) {
                 Text(
                     text = stringResource(R.string.home_current_timeout_label),
@@ -314,16 +353,25 @@ private fun HeroStatusCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = if (uiState.isKeepScreenOnActive) {
+                AnimatedContent(
+                    targetState = if (uiState.isKeepScreenOnActive) {
                         stringResource(R.string.home_btn_keep_awake)
                     } else {
                         uiState.selectedOption.localizedDisplayLabel()
                     },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                    transitionSpec = {
+                        (slideInVertically { height -> height / 2 } + fadeIn())
+                            .togetherWith(slideOutVertically { height -> -height / 2 } + fadeOut())
+                    },
+                    label = "hero_title_anim"
+                ) { labelText ->
+                    Text(
+                        text = labelText,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = if (uiState.isKeepScreenOnActive) {

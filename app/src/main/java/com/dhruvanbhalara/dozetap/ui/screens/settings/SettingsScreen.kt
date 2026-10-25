@@ -353,6 +353,7 @@ fun SettingsScreen(
         val presets = remember { TimeoutOption.DEFAULT_PRESETS }
         AlertDialog(
             onDismissRequest = { showDefaultTimeoutDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = stringResource(R.string.settings_dialog_select_timeout),
@@ -412,6 +413,7 @@ fun SettingsScreen(
         }
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = stringResource(R.string.settings_dialog_select_theme),
@@ -469,6 +471,7 @@ fun SettingsScreen(
         }
         AlertDialog(
             onDismissRequest = { showLanguageDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = stringResource(R.string.settings_dialog_select_language),
@@ -520,6 +523,7 @@ fun SettingsScreen(
     if (showPrivacyDialog) {
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             icon = {
                 Icon(
                     imageVector = Icons.Rounded.Security,
@@ -552,6 +556,7 @@ fun SettingsScreen(
     if (showShizukuDialog) {
         AlertDialog(
             onDismissRequest = { showShizukuDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             icon = {
                 Icon(
                     imageVector = Icons.Rounded.Bolt,
