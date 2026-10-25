@@ -72,6 +72,14 @@ class HomeViewModel @Inject constructor(
     /** One-time UI side effects flow guaranteed by buffered channel. */
     val uiEffect: Flow<HomeUiEffect> = _uiEffect.receiveAsFlow()
 
+    init {
+        viewModelScope.launch {
+            getScreenTimeoutUseCase.observe().collect {
+                _selectedOption.value = null
+            }
+        }
+    }
+
     private val shizukuFlow = shizukuRepository.isShizukuAvailableFlow
 
     /** Reactive UI state stream combining live system updates with user selection state and Shizuku status. */
@@ -119,8 +127,7 @@ class HomeViewModel @Inject constructor(
     fun refreshState() {
         val canWrite = timeoutRepository.canWriteSettings()
         _permissionStateFlow.value = canWrite
-        val current = getScreenTimeoutUseCase()
-        _selectedOption.update { current }
+        _selectedOption.update { null }
         viewModelScope.launch {
             platformSystemManager.refreshWidgets()
         }

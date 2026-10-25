@@ -554,4 +554,28 @@ class HomeViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value.recentTimeouts.contains(TimeoutOption.TEN_MIN))
     }
+
+    /** Verifies uiState updates reactively when system timeout changes externally while in foreground. */
+    @Test
+    fun `uiState updates reactively when system timeout changes externally while in foreground`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(initialTimeout = TimeoutOption.THIRTY_SEC)
+        val prefsRepo = FakePreferencesRepository()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo)
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(TimeoutOption.THIRTY_SEC, viewModel.uiState.value.selectedOption)
+        assertEquals(TimeoutOption.THIRTY_SEC, viewModel.uiState.value.currentSystemTimeout)
+
+        viewModel.selectTimeoutOption(TimeoutOption.FIVE_MIN)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(TimeoutOption.FIVE_MIN, viewModel.uiState.value.selectedOption)
+
+        timeoutRepo.setTimeout(TimeoutOption.ONE_MIN)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(TimeoutOption.ONE_MIN, viewModel.uiState.value.currentSystemTimeout)
+        assertEquals(TimeoutOption.ONE_MIN, viewModel.uiState.value.selectedOption)
+    }
 }
