@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 class FakeTimeoutRepository(
     initialTimeout: TimeoutOption = TimeoutOption.THIRTY_SEC,
-    var canWrite: Boolean = true
+    var canWrite: Boolean = true,
+    var shouldSetTimeoutSucceed: Boolean = true
 ) : ITimeoutRepository {
 
     private val currentTimeoutFlow = MutableStateFlow(initialTimeout)
@@ -26,7 +27,7 @@ class FakeTimeoutRepository(
     override fun observeCurrentTimeout(): Flow<TimeoutOption> = currentTimeoutFlow
 
     override suspend fun setTimeout(option: TimeoutOption): Boolean {
-        if (!canWrite) return false
+        if (!canWrite || !shouldSetTimeoutSucceed) return false
         val old = currentTimeoutFlow.value
         if (old.milliseconds != option.milliseconds) {
             previousOption = old

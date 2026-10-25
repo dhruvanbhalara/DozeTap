@@ -343,4 +343,215 @@ class HomeViewModelTest {
 
         assertEquals(HomeUiEffect.RequestWriteSettingsPermission, emittedEffect)
     }
+
+    /** Verifies applyTimeout with explicit targetOption applies target immediately and refreshes widgets. */
+    @Test
+    fun `applyTimeout with explicit target applies specified option and refreshes widgets`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = true, initialTimeout = TimeoutOption.THIRTY_SEC)
+        val prefsRepo = FakePreferencesRepository()
+        val platformManager = FakePlatformSystemManager()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo, platformManager = platformManager)
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var emittedEffect: HomeUiEffect? = null
+        backgroundScope.launch {
+            viewModel.uiEffect.collect { emittedEffect = it }
+        }
+
+        viewModel.applyTimeout(TimeoutOption.ONE_MIN)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(TimeoutOption.ONE_MIN, timeoutRepo.getCurrentTimeout())
+        assertEquals(TimeoutOption.ONE_MIN, viewModel.uiState.value.selectedOption)
+        assertEquals(1, platformManager.refreshWidgetsCount)
+        assertTrue(emittedEffect is HomeUiEffect.ShowToast)
+        assertEquals("Screen timeout set to 1 Minute", (emittedEffect as HomeUiEffect.ShowToast).message)
+    }
+
+    /** Verifies applyTimeout emits failure toast when repository update fails. */
+    @Test
+    fun `applyTimeout emits failure toast when repository update fails`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = true, shouldSetTimeoutSucceed = false)
+        val prefsRepo = FakePreferencesRepository()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo)
+
+        val effects = mutableListOf<HomeUiEffect>()
+        val job = backgroundScope.launch(testDispatcher) {
+            viewModel.uiEffect.collect { effects.add(it) }
+        }
+
+        viewModel.applyTimeout(TimeoutOption.TWO_MIN)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        job.cancel()
+        assertEquals(1, effects.size)
+        val effect = effects.firstOrNull()
+        assertTrue(effect is HomeUiEffect.ShowToast)
+        assertEquals("Failed to change screen timeout", (effect as HomeUiEffect.ShowToast).message)
+    }
+
+    /** Verifies restorePreviousTimeout emits info toast when no previous timeout is stored. */
+    @Test
+    fun `restorePreviousTimeout emits info toast when no previous timeout exists`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = true, initialTimeout = TimeoutOption.THIRTY_SEC)
+        val prefsRepo = FakePreferencesRepository()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo)
+
+        val effects = mutableListOf<HomeUiEffect>()
+        val job = backgroundScope.launch(testDispatcher) {
+            viewModel.uiEffect.collect { effects.add(it) }
+        }
+
+        viewModel.restorePreviousTimeout()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        job.cancel()
+        assertEquals(1, effects.size)
+        val effect = effects.firstOrNull()
+        assertTrue(effect is HomeUiEffect.ShowToast)
+        assertEquals("No previous timeout to restore", (effect as HomeUiEffect.ShowToast).message)
+    }
+
+    /** Verifies restorePreviousTimeout emits RequestWriteSettingsPermission effect when permission is missing. */
+    @Test
+    fun `restorePreviousTimeout when write permission missing emits RequestWriteSettingsPermission effect`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = false)
+        val prefsRepo = FakePreferencesRepository()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo)
+
+        var emittedEffect: HomeUiEffect? = null
+        backgroundScope.launch {
+            viewModel.uiEffect.collect { emittedEffect = it }
+        }
+
+        viewModel.restorePreviousTimeout()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(HomeUiEffect.RequestWriteSettingsPermission, emittedEffect)
+    }
+
+    /** Verifies restorePreviousTimeout refreshes widgets and emits success toast when previous timeout exists. */
+    @Test
+    fun `restorePreviousTimeout refreshes widgets and emits success toast`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = true, initialTimeout = TimeoutOption.FIFTEEN_SEC)
+        val prefsRepo = FakePreferencesRepository()
+        val platformManager = FakePlatformSystemManager()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo, platformManager = platformManager)
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        timeoutRepo.setTimeout(TimeoutOption.TEN_MIN)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var emittedEffect: HomeUiEffect? = null
+        backgroundScope.launch {
+            viewModel.uiEffect.collect { emittedEffect = it }
+        }
+
+        viewModel.restorePreviousTimeout()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(TimeoutOption.FIFTEEN_SEC, timeoutRepo.getCurrentTimeout())
+        assertEquals(TimeoutOption.FIFTEEN_SEC, viewModel.uiState.value.selectedOption)
+        assertEquals(1, platformManager.refreshWidgetsCount)
+        assertTrue(emittedEffect is HomeUiEffect.ShowToast)
+        assertEquals("Restored previous timeout: 15 Seconds", (emittedEffect as HomeUiEffect.ShowToast).message)
+    }
+
+    /** Verifies grantPermissionWithShizuku requests permission code 1001 when Shizuku service is running but not granted. */
+    @Test
+    fun `grantPermissionWithShizuku requests permission when service running but not granted`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = false)
+        val prefsRepo = FakePreferencesRepository()
+        val shizukuRepo = FakeShizukuRepository(isRunning = true, isGranted = false)
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo, shizukuRepo)
+
+        viewModel.grantPermissionWithShizuku()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1001, shizukuRepo.lastRequestedCode)
+    }
+
+    /** Verifies grantPermissionWithShizuku emits failure toast when grant operation fails. */
+    @Test
+    fun `grantPermissionWithShizuku emits failure toast when grant operation fails`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = false)
+        val prefsRepo = FakePreferencesRepository()
+        val shizukuRepo = FakeShizukuRepository(isRunning = true, isGranted = true, shouldGrantSucceed = false)
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo, shizukuRepo)
+
+        var emittedEffect: HomeUiEffect? = null
+        backgroundScope.launch {
+            viewModel.uiEffect.collect { emittedEffect = it }
+        }
+
+        viewModel.grantPermissionWithShizuku()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(emittedEffect is HomeUiEffect.ShowToast)
+        assertEquals("Failed to grant permission via Shizuku", (emittedEffect as HomeUiEffect.ShowToast).message)
+    }
+
+    /** Verifies refreshState asynchronously polls and detects permission when granted in settings. */
+    @Test
+    fun `refreshState polls and detects write settings permission granted asynchronously`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository(canWrite = false)
+        val prefsRepo = FakePreferencesRepository()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo)
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.canWriteSettings)
+
+        viewModel.refreshState()
+        timeoutRepo.canWrite = true
+        testDispatcher.scheduler.advanceTimeBy(150)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.canWriteSettings)
+    }
+
+    /** Verifies platform manager interaction helper methods delegate correctly. */
+    @Test
+    fun `platform helper methods delegate to PlatformSystemManager`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository()
+        val prefsRepo = FakePreferencesRepository()
+        val platformManager = FakePlatformSystemManager()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo, platformManager = platformManager)
+
+        assertFalse(platformManager.isAddTileCalled)
+        assertTrue(viewModel.requestAddTileNative())
+        assertTrue(platformManager.isAddTileCalled)
+
+        assertFalse(platformManager.isAddWidgetCalled)
+        assertTrue(viewModel.requestAddWidget())
+        assertTrue(platformManager.isAddWidgetCalled)
+
+        val intent = viewModel.getWriteSettingsPermissionIntent()
+        org.junit.Assert.assertNotNull(intent)
+    }
+
+    /** Verifies uiState updates reactively when preferences change. */
+    @Test
+    fun `uiState updates reactively when preferences change`() = runTest {
+        val timeoutRepo = FakeTimeoutRepository()
+        val prefsRepo = FakePreferencesRepository()
+        val viewModel = createHomeViewModel(timeoutRepo, prefsRepo)
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.vibrateOnChange)
+        prefsRepo.setVibrateOnChangeEnabled(false)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.vibrateOnChange)
+
+        prefsRepo.addRecentTimeout(TimeoutOption.TEN_MIN)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.recentTimeouts.contains(TimeoutOption.TEN_MIN))
+    }
 }

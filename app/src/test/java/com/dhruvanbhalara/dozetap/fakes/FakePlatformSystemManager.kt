@@ -9,6 +9,7 @@ import com.dhruvanbhalara.dozetap.util.PlatformSystemManager
 class FakePlatformSystemManager : PlatformSystemManager {
     var isAddTileCalled = false
     var isAddWidgetCalled = false
+    var refreshWidgetsCount = 0
 
     override fun requestAddTileNative(): Boolean {
         isAddTileCalled = true
@@ -22,5 +23,13 @@ class FakePlatformSystemManager : PlatformSystemManager {
 
     override fun getWriteSettingsPermissionIntent(): Intent {
         return Intent()
+    }
+
+    override fun requestTileStateUpdate() {
+        // no-op for tests
+    }
+
+    override suspend fun refreshWidgets() {
+        refreshWidgetsCount++
     }
 }
