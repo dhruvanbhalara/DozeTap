@@ -88,6 +88,12 @@ class TimeoutRepositoryImpl @Inject constructor(
             preferencesRepository.setPreviousTimeout(current)
         }
 
+        if (writeSuccess) {
+            try {
+                com.dhruvanbhalara.dozetap.widget.refreshDozeTapWidgets(context)
+            } catch (_: Exception) {}
+        }
+
         writeSuccess
     }
 
