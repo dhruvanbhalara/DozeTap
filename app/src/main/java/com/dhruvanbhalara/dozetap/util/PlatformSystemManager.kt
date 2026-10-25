@@ -27,6 +27,12 @@ interface PlatformSystemManager {
 
     /** Generates an intent to open system WRITE_SETTINGS settings screen. */
     fun getWriteSettingsPermissionIntent(): Intent
+
+    /** Requests Quick Settings tile refresh. */
+    fun requestTileStateUpdate()
+
+    /** Requests refresh of all active Glance widgets. */
+    suspend fun refreshWidgets()
 }
 
 /**
@@ -36,6 +42,16 @@ interface PlatformSystemManager {
 class PlatformSystemManagerImpl @Inject constructor(
     private val context: Context
 ) : PlatformSystemManager {
+
+    override fun requestTileStateUpdate() {
+        com.dhruvanbhalara.dozetap.service.requestDozeTapTileUpdate(context)
+    }
+
+    override suspend fun refreshWidgets() {
+        try {
+            com.dhruvanbhalara.dozetap.widget.refreshDozeTapWidgets(context)
+        } catch (_: Exception) {}
+    }
 
     override fun requestAddTileNative(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
