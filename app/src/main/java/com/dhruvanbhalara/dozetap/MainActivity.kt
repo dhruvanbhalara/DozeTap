@@ -29,7 +29,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.dhruvanbhalara.dozetap.domain.repository.IPreferencesRepository
-import com.dhruvanbhalara.dozetap.ui.components.DozeTapBackground
 import com.dhruvanbhalara.dozetap.ui.screens.home.HomeScreen
 import com.dhruvanbhalara.dozetap.ui.screens.home.HomeViewModel
 import com.dhruvanbhalara.dozetap.ui.screens.settings.SettingsScreen
@@ -102,9 +101,7 @@ class MainActivity : AppCompatActivity() {
                     darkThemeConfig = settingsState.darkThemeConfig,
                     dynamicColor = settingsState.isDynamicColorEnabled
                 ) {
-                    DozeTapBackground {
-                        DozeTapAppNavigation(settingsViewModel = settingsViewModel)
-                    }
+                    DozeTapAppNavigation(settingsViewModel = settingsViewModel)
                 }
             }
         }
