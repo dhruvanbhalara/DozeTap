@@ -39,6 +39,7 @@
 
     <!-- SettingsScreen -->
     <string name="settings_title">Settings</string>
+    <string name="settings_section_preferences">Preferences</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_tile">Quick Settings Tile</string>
     <string name="settings_item_default_timeout">Default Timeout</string>
@@ -57,6 +58,7 @@
     <string name="settings_theme_dark">Dark Theme</string>
     <string name="settings_theme_amoled">Pure AMOLED Black</string>
     <string name="settings_section_system_about">System &amp; About</string>
+    <string name="settings_section_about_support">About &amp; Support</string>
     <string name="settings_item_battery_opt">Battery Optimization</string>
     <string name="settings_item_battery_opt_sub">Ensure background tile service reliability</string>
     <string name="settings_item_shizuku">Shizuku Permission Integration</string>

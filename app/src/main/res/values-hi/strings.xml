@@ -40,6 +40,7 @@
 
     <!-- SettingsScreen -->
     <string name="settings_title">सेटिंग</string>
+    <string name="settings_section_preferences">प्राथमिकताएं</string>
     <string name="settings_section_general">सामान्य</string>
     <string name="settings_section_tile">Quick Settings टाइल</string>
     <string name="settings_item_default_timeout">डिफ़ॉल्ट टाइमआउट</string>
@@ -58,6 +59,7 @@
     <string name="settings_theme_dark">डार्क थीम</string>
     <string name="settings_theme_amoled">शुद्ध AMOLED काला</string>
     <string name="settings_section_system_about">सिस्टम और जानकारी</string>
+    <string name="settings_section_about_support">के बारे में और सहायता</string>
     <string name="settings_item_battery_opt">बैटरी ऑप्टिमाइज़ेशन</string>
     <string name="settings_item_battery_opt_sub">बैकग्राउंड टाइल सेवा की विश्वसनीयता सुनिश्चित करें</string>
     <string name="settings_item_shizuku">Shizuku अनुमति एकीकरण</string>
