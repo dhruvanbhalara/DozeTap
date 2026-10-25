@@ -9,6 +9,7 @@ class ColorThemeTest {
 
     @Test
     fun lightThemeColors_areDefinedWithHighContrast() {
+        assertEquals(Color(0xFF059669), PrimarySeed)
         assertEquals(Color(0xFF059669), LightPrimary)
         assertEquals(Color(0xFFFFFFFF), LightOnPrimary)
         assertEquals(Color(0xFFF8FAFC), LightBackground)

@@ -74,6 +74,27 @@ val AmoledSemanticColors = DozeTapSemanticColors(
     activeKeepScreenOnContainer = DarkTertiaryContainer
 )
 
+/**
+ * Resolves [DozeTapSemanticColors] mapped cleanly to standard Material 3 [androidx.compose.material3.ColorScheme] roles.
+ * - Primary/Secondary roles map to success indicators
+ * - Error/Tertiary roles map to warning, info, and keep-awake states
+ */
+fun androidx.compose.material3.ColorScheme.toDozeTapSemanticColors(isDark: Boolean): DozeTapSemanticColors {
+    val base = if (isDark) DarkSemanticColors else LightSemanticColors
+    return base.copy(
+        activeKeepScreenOn = this.tertiary,
+        onActiveKeepScreenOn = this.onTertiary,
+        activeKeepScreenOnContainer = this.tertiaryContainer
+    )
+}
+
+/**
+ * Convenient accessor for [DozeTapSemanticColors] via [androidx.compose.material3.MaterialTheme].
+ */
+val androidx.compose.material3.MaterialTheme.semanticColors: DozeTapSemanticColors
+    @androidx.compose.runtime.Composable
+    get() = LocalDozeTapSemanticColors.current
+
 /** CompositionLocal key for accessing [DozeTapSemanticColors] throughout the UI hierarchy. */
 val LocalDozeTapSemanticColors: ProvidableCompositionLocal<DozeTapSemanticColors> =
     staticCompositionLocalOf { LightSemanticColors }

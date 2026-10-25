@@ -8,6 +8,9 @@ import androidx.compose.ui.graphics.Color
  * and high-contrast dark/AMOLED ergonomics with clear visual surface separation.
  */
 
+/** Primary brand seed color for generating Material 3 tonal palettes. */
+val PrimarySeed = Color(0xFF059669)
+
 // ============================================================================
 // 1. Light Theme Tokens (Crisp Emerald Slate)
 // ============================================================================
