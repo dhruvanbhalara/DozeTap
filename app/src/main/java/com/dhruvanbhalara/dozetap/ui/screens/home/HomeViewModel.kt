@@ -36,7 +36,8 @@ data class HomeUiState(
     val canWriteSettings: Boolean = true,
     val isKeepScreenOnActive: Boolean = false,
     val isShizukuRunning: Boolean = false,
-    val isShizukuPermissionGranted: Boolean = false
+    val isShizukuPermissionGranted: Boolean = false,
+    val vibrateOnChange: Boolean = true
 )
 
 /**
@@ -79,8 +80,12 @@ class HomeViewModel @Inject constructor(
         preferencesRepository.getRecentTimeouts(),
         _selectedOption,
         _permissionStateFlow,
-        shizukuFlow
-    ) { currentTimeout, recentTimeouts, userSelected, canWrite, _ ->
+        combine(
+            shizukuFlow,
+            preferencesRepository.isVibrateOnChangeEnabled(),
+            ::Pair
+        )
+    ) { currentTimeout, recentTimeouts, userSelected, canWrite, (_, vibrateOnChange) ->
         val running = shizukuRepository.isShizukuRunning()
         val granted = shizukuRepository.isShizukuPermissionGranted()
         HomeUiState(
@@ -90,7 +95,8 @@ class HomeViewModel @Inject constructor(
             canWriteSettings = canWrite,
             isKeepScreenOnActive = currentTimeout.milliseconds == TimeoutOption.NEVER.milliseconds,
             isShizukuRunning = running,
-            isShizukuPermissionGranted = granted
+            isShizukuPermissionGranted = granted,
+            vibrateOnChange = vibrateOnChange
         )
     }.stateIn(
         scope = viewModelScope,
@@ -101,7 +107,8 @@ class HomeViewModel @Inject constructor(
             canWriteSettings = true,
             isKeepScreenOnActive = false,
             isShizukuRunning = false,
-            isShizukuPermissionGranted = false
+            isShizukuPermissionGranted = false,
+            vibrateOnChange = true
         )
     )
 
@@ -114,6 +121,9 @@ class HomeViewModel @Inject constructor(
         _permissionStateFlow.value = canWrite
         val current = getScreenTimeoutUseCase()
         _selectedOption.update { current }
+        viewModelScope.launch {
+            platformSystemManager.refreshWidgets()
+        }
 
         if (!canWrite) {
             pollingJob?.cancel()
@@ -193,16 +203,20 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * Applies the currently selected timeout preset to system settings.
+     * Applies the selected timeout preset to system settings.
+     *
+     * @param targetOption Optional explicit target [TimeoutOption] to apply immediately.
      */
-    fun applyTimeout() {
+    fun applyTimeout(targetOption: TimeoutOption? = null) {
         if (!verifyPermission()) return
 
-        val target = uiState.value.selectedOption
+        val target = targetOption ?: _selectedOption.value ?: uiState.value.selectedOption
+        _selectedOption.value = target
         viewModelScope.launch {
             val success = setScreenTimeoutUseCase(target)
             if (success) {
                 _selectedOption.value = target
+                platformSystemManager.refreshWidgets()
                 _uiEffect.send(HomeUiEffect.ShowToast("Screen timeout set to ${target.displayLabel}"))
             } else {
                 _uiEffect.send(HomeUiEffect.ShowToast("Failed to change screen timeout"))
@@ -219,6 +233,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             val newTimeout = toggleKeepScreenOnUseCase()
             _selectedOption.value = newTimeout
+            platformSystemManager.refreshWidgets()
             val msg = if (newTimeout.milliseconds == TimeoutOption.NEVER.milliseconds)
                 "Keep Screen On enabled" else "Restored screen timeout to ${newTimeout.displayLabel}"
             _uiEffect.send(HomeUiEffect.ShowToast(msg))
@@ -236,6 +251,7 @@ class HomeViewModel @Inject constructor(
             if (restored) {
                 val newTimeout = timeoutRepository.getCurrentTimeout()
                 _selectedOption.value = newTimeout
+                platformSystemManager.refreshWidgets()
                 _uiEffect.send(HomeUiEffect.ShowToast("Restored previous timeout: ${newTimeout.displayLabel}"))
             } else {
                 _uiEffect.send(HomeUiEffect.ShowToast("No previous timeout to restore"))

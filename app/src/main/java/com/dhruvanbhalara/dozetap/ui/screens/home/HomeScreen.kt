@@ -266,6 +266,30 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Quick Access Setup
+            HomeSectionHeader(title = stringResource(R.string.home_quick_setup_title))
+            QuickSetupGroupContainer(
+                onAddTileClick = {
+                    if (uiState.vibrateOnChange) {
+                        HapticFeedbackUtil.performHapticClick(context)
+                    }
+                    if (!viewModel.requestAddTileNative()) {
+                        showTileDialog = true
+                    }
+                },
+                onAddWidgetClick = {
+                    if (uiState.vibrateOnChange) {
+                        HapticFeedbackUtil.performHapticClick(context)
+                    }
+                    if (!viewModel.requestAddWidget()) {
+                        Toast.makeText(context, widgetHintMessage, Toast.LENGTH_LONG).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Spacer(modifier = Modifier.height(32.dp))
         }
     }
@@ -586,6 +610,89 @@ private fun QuickActionsGroupContainer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onRestorePrevious() }
+            )
+        }
+    }
+}
+
+/**
+ * Container holding Quick Access shortcuts for adding the QS Tile and Home Screen Widget.
+ */
+@Composable
+private fun QuickSetupGroupContainer(
+    onAddTileClick: () -> Unit,
+    onAddWidgetClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier
+    ) {
+        Column {
+            ListItem(
+                headlineContent = {
+                    Text(
+                        text = stringResource(R.string.home_btn_add_qs_tile),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        text = "Add one-tap screen timeout tile to notification shade",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Rounded.AddCircleOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                colors = ListItemDefaults.colors(
+                    containerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onAddTileClick() }
+            )
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            ListItem(
+                headlineContent = {
+                    Text(
+                        text = stringResource(R.string.home_btn_add_widget),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        text = "Place quick timeout controls directly on home screen",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Rounded.HourglassTop,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                colors = ListItemDefaults.colors(
+                    containerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onAddWidgetClick() }
             )
         }
     }
